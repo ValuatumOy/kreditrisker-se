@@ -7,6 +7,7 @@ import type { PublishedCompany } from '../src/lib/contract/types.ts'
 import { distinctCompanyRows, verifyCompanyHtml } from '../src/lib/company-sitemap.ts'
 import { readJsonl, writeJsonl } from '../src/lib/jsonl.ts'
 import { buildSite, type IndexRow } from '../src/lib/publish.ts'
+import { companyContentRevision, hasNewFinancialComparison } from '../src/lib/content-revision.ts'
 import { pageIndexable } from '../src/lib/seo.ts'
 import { companyChunks, sitemapIndex, urlset } from '../src/lib/sitemap.ts'
 import { readParams } from '../src/lib/valuatum/params.ts'
@@ -27,6 +28,7 @@ const synthetic = rows.some((r) => r.syn)
 const batch = readParams(process.env.BUILD_STATIC_PARAMS_FILE!)
 const revisions = new Map(batch.flatMap((p) => p.orgnr ? [[p.orgnr, p.updatedAt ?? null] as const] : []))
 const touched = new Set(batch.flatMap((p) => p.orgnr ? [p.orgnr] : []))
+const oldById = new Map(previous.map((r) => [r.o, r]))
 for (const page of pages) {
     const row = byId.get(page.record.orgnr)
     if (!row || row.p !== page.path || row.ix !== page.quality.indexable || row.syn !== page.record.synthetic)
@@ -35,13 +37,17 @@ for (const page of pages) {
     verifyCompanyHtml(fs.readFileSync(path.join(dist, page.path, 'index.html'), 'utf8'), SITE.origin + page.path, indexable)
     if (!revisions.has(row.o)) throw new Error(`Rendered company is outside selected batch: ${row.o}`)
     row.rv = revisions.get(row.o)!
+    const revision = companyContentRevision(page)
+    const old = oldById.get(row.o)
+    const fallbackDate = old?.lm ?? old?.per?.filedAt ?? old?.im ?? row.per?.filedAt ?? row.im
+    row.lm = old?.ch === revision || (old && !old.ch && !hasNewFinancialComparison(page)) ? fallbackDate : SITE.asOf
+    row.ch = revision
     delete row.sm
     if (indexable) row.sm = true
     touched.add(row.o)
 }
 // No failed fetch, removal, or untouched legacy row can acquire eligibility.
 const rendered = new Set(pages.map((p) => p.record.orgnr as string))
-const oldById = new Map(previous.map((r) => [r.o, r]))
 for (const row of rows) {
     if (rendered.has(row.o)) continue
     const old = oldById.get(row.o)

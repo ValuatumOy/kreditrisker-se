@@ -6,7 +6,8 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { distinctCompanyRows, verifyCompanyHtml } from '../src/lib/company-sitemap.ts'
 import { mapBundle } from '../src/lib/valuatum/map.ts'
-import { publishCompany, toRow, type IndexRow } from '../src/lib/publish.ts'
+import { buildSite, publishCompany, toRow, type IndexRow } from '../src/lib/publish.ts'
+import { companyContentRevision } from '../src/lib/content-revision.ts'
 import { readJsonl, writeJsonl } from '../src/lib/jsonl.ts'
 import { automaticBatch } from '../src/lib/valuatum/params.ts'
 
@@ -116,6 +117,57 @@ test('rendered revision records the selected source save time only after HTML ve
     } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
 })
 
+test('verified sitemap dates persist across identical renders and advance for changed financial content', () => {
+    const c = candidate()
+    try {
+        const previous = readJsonl<IndexRow>(path.join(c.dir, 'prev.jsonl'))
+        previous[0] = { ...c.row, ch: companyContentRevision(c.page), lm: '2026-10-10' }
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), previous)
+        assert.equal(c.run().status, 0)
+        const currentFile = path.join(c.build, 'index.jsonl')
+        const first = readJsonl<IndexRow>(currentFile).find((r) => r.o === c.row.o)!
+        assert.equal(first.lm, '2026-10-10', 'an identical rerender keeps the last substantive content date')
+        assert.match(fs.readFileSync(path.join(c.dir, 'dist/sitemap-companies-1.xml'), 'utf8'), /<lastmod>2026-10-10<\/lastmod>/)
+
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), readJsonl<IndexRow>(currentFile))
+        const changed = structuredClone(c.page)
+        const sales = changed.record.periods[0].income.netSales
+        if (sales.status === 'reported') sales.value++
+        writeJsonl(path.join(c.build, 'pages.jsonl'), [changed, c.thin])
+        writeJsonl(currentFile, [toRow(changed), c.untouched, c.legacy, c.failed, toRow(c.thin)])
+        assert.equal(c.run().status, 0)
+        const afterChange = readJsonl<IndexRow>(currentFile).find((r) => r.o === c.row.o)!
+        assert.equal(afterChange.lm, '2026-11-18', 'a changed financial figure advances the lastmod date')
+    } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
+})
+
+test('legacy sitemap date migrates only when a new financial comparison is visible', () => {
+    const c = candidate()
+    try {
+        const noChange = structuredClone(c.page)
+        noChange.record.periods = [noChange.record.periods[0]]
+        const currentRow = toRow(noChange)
+        const previous = readJsonl<IndexRow>(path.join(c.dir, 'prev.jsonl'))
+        previous[0] = { ...currentRow, lm: '2026-10-10' }
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), previous)
+        writeJsonl(path.join(c.build, 'pages.jsonl'), [noChange, c.thin])
+        writeJsonl(path.join(c.build, 'index.jsonl'), [currentRow, c.untouched, c.legacy, c.failed, toRow(c.thin)])
+        assert.equal(c.run().status, 0)
+        assert.equal(readJsonl<IndexRow>(path.join(c.build, 'index.jsonl')).find((r) => r.o === currentRow.o)!.lm, '2026-10-10')
+    } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
+})
+
+test('legacy date advances when a verified company gains a financial comparison paragraph', () => {
+    const c = candidate()
+    try {
+        const previous = readJsonl<IndexRow>(path.join(c.dir, 'prev.jsonl'))
+        previous[0] = { ...c.row, lm: '2026-10-10' }
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), previous)
+        assert.equal(c.run().status, 0)
+        assert.equal(readJsonl<IndexRow>(path.join(c.build, 'index.jsonl')).find((r) => r.o === c.row.o)!.lm, '2026-11-18')
+    } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
+})
+
 test('an interrupted unchanged-source rebuild and a rejected refresh clear revision so automatic repair selects them', () => {
     const c = candidate()
     try {
@@ -172,7 +224,14 @@ test('the first gradual batch promotes only refreshed profiles from wholly legac
 test('retry after an interrupted deployment cannot restore withdrawn eligibility', () => {
     const c = candidate()
     try {
+        const previous = readJsonl<IndexRow>(path.join(c.dir, 'prev.jsonl'))
+        const untouched = previous.find((row) => row.o === c.untouched.o)!
+        untouched.ch = 'verified-content-signature'
+        untouched.lm = '2026-10-10'
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), previous)
         assert.equal(c.run().status, 0)
+        const checkpoint = readJsonl<IndexRow>(path.join(c.build, 'index-checkpoint.jsonl')).find((row) => row.o === c.untouched.o)!
+        assert.deepEqual([checkpoint.ch, checkpoint.lm], ['verified-content-signature', '2026-10-10'], 'untouched content dates survive the withdrawal checkpoint')
         fs.copyFileSync(path.join(c.build, 'index-checkpoint.jsonl'), path.join(c.dir, 'prev.jsonl'))
         fs.copyFileSync(path.join(c.dir, 'prev.jsonl'), path.join(c.build, 'index.jsonl'))
         fs.writeFileSync(path.join(c.build, 'pages.jsonl'), '')
@@ -250,5 +309,12 @@ test('real Astro incremental build verifies refreshed HTML while legacy targets 
         assert.ok(sitemap.includes(ORIGIN + c.page.path))
         assert.ok(!sitemap.includes(ORIGIN + c.legacy.p))
         assert.ok(!sitemap.includes(ORIGIN + c.thin.path))
+        const hub = buildSite([], readJsonl<IndexRow>(path.join(c.build, 'index.jsonl')), 'build').industries[0]
+        const industry = fs.readFileSync(path.join(c.dir, 'dist', 'branscher', hub.slug, 'index.html'), 'utf8')
+        assert.match(industry, /Senaste boksluten/)
+        assert.ok(industry.includes(c.page.record.name), 'the first industry page links to a qualifying fresh company')
+        assert.match(industry, /<time datetime=/)
+        assert.match(industry, /(?:Inlämnat|Bokslutsdag)/)
+        assert.match(industry, /Företag, sorterade efter nettoomsättning/, 'the regular paginated company table remains')
     } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
 })

@@ -57,6 +57,33 @@ test('absent items are 0 in every period that has data; absent ratios stay missi
     assert.equal(numeric(p22.income.netProfit), 0, 'a balance-only year has a zero income statement, as on the CV page')
 })
 
+test('adds the three report ratios from the same confirmed full-year statement only', () => {
+    const b = bundle()
+    const model = b.modeldata.dataMap['2025']
+    Object.assign(model, {
+        cr_fiscal_year_end: 20251231,
+        cr_fiscal_period_length: 12,
+        text_fas_vtp: 'v',
+        cr_financing_costs_percent: 0,
+        cr_roi_percent_corrected: 0.25,
+        cr_relative_indebtedness: 0.17,
+    })
+    const parsed = mapBundle(b, opts)
+    assert.ok(parsed.ok)
+    assert.deepEqual(parsed.peers, { fc: 0, roi: 0.25, ri: 0.17 })
+
+    model.text_fas_vtp = 'p'
+    const provisional = mapBundle(b, opts)
+    assert.ok(provisional.ok)
+    assert.deepEqual(provisional.peers, {})
+
+    model.text_fas_vtp = 'v'
+    model.cr_fiscal_year_start = 20250201
+    const differentPeriod = mapBundle(b, opts)
+    assert.ok(differentPeriod.ok)
+    assert.deepEqual(differentPeriod.peers, {})
+})
+
 test('absent net sales with positive or negative gross profit are uncertain, per period', () => {
     for (const gross of [28.642, -2.5, 0.009]) {
         const b = bundle()
@@ -136,7 +163,7 @@ test('growth retains the API ratio for explicit annual sales, including an expli
         assert.ok(res.ok)
         assert.equal(numeric(res.record.periods[0].ratios.revenueGrowth), growth)
         assert.equal(numeric(res.record.periods[0].income.netSales), sales * 1e6)
-        assert.match(summarize(publishCompany(res.record, undefined, '2026-10-23')).join(' '), sales === 0 ? /en minskning med 100,0 %/ : /en ökning med 20,0 %/)
+        assert.match(summarize(publishCompany(res.record, undefined, '2026-10-23')).join(' '), sales === 0 ? /en minskning med 100,0 %/ : /ökade nettoomsättningen med 20,0 %/)
     }
 })
 
@@ -302,6 +329,7 @@ test('fetch stage: batch pages, merged index, removed companies dropped, renames
     fs.mkdirSync(cache)
     const source = bundle()
     source.modeldata.dataMap['2025'][BALANCE_VARS.cash] = -0.000178
+    Object.assign(source.modeldata.dataMap['2025'], { cr_fiscal_year_end: 20251231, cr_roi_percent_corrected: 0.19 })
     fs.writeFileSync(path.join(cache, '900001.json'), JSON.stringify(source))
     fs.writeFileSync(path.join(dir, 'batch.txt'), '900001\tx\tTestbolaget Norrland AB\t47599\t5569876542\n900404\tx\tSaknas AB\t47599\t5560000001\n')
     fs.writeFileSync(path.join(dir, 'all.txt'), '900001\tx\tTestbolaget Norrland AB\t47599\t5569876542\n')
@@ -321,6 +349,8 @@ test('fetch stage: batch pages, merged index, removed companies dropped, renames
     assert.equal(rows[0].p, '/foretag/5569876542/testbolaget-norrland-ab/')
     assert.deepEqual(rows[0].rf, ['/foretag/5569876542/gamla-namnet-ab/'], 'old slug redirects')
     assert.equal(rows[0].ns, 6_518_822_000, 'newest year in kronor')
+    assert.equal(rows[0].roi, 0.19, 'the report ratio is carried into the company index')
+    assert.equal(rows[0].fc, undefined, 'an unavailable ratio is omitted')
     assert.equal(read('rejected.jsonl')[0].fid, '900404', 'uncached company without API access is rejected, not fatal')
     assert.equal(fs.readFileSync(path.join(dir, 'data', 'build', 'removed.txt'), 'utf8'), 'foretag/5560000019/\n', 'deploy deletes pages of removed companies')
     execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'fetch.ts')], { cwd: dir, env: { ...env, SE_AUTO_BATCH: '1' }, stdio: 'pipe' })

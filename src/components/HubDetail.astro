@@ -7,8 +7,8 @@ import Pagination from './Pagination.astro'
 import { HUB_PAGE_SIZE, pageRows, pagePath } from '../lib/pagination.ts'
 import { bankruptcyRows, bankruptcyHubPath } from '../lib/bankruptcy.ts'
 import { SITE } from '../config/site.ts'
-import { MIN_HUB_COMPANIES, type Hub, type Site } from '../lib/publish.ts'
-import { kommunName } from '../lib/format.ts'
+import { freshFinancialCompanies, MIN_HUB_COMPANIES, type Hub, type Site } from '../lib/publish.ts'
+import { date, kommunName } from '../lib/format.ts'
 
 interface Props {
     hub: Hub
@@ -29,6 +29,7 @@ const listed = pageRows(hub.companies, page, HUB_PAGE_SIZE)
 const canonicalBase = `${base}${hub.slug}/`
 const pageIndexable = hub.indexable && (page === 1 || listed.filter((c) => c.ix).length >= MIN_HUB_COMPANIES)
 const bankruptcies = bankruptcyRows(hub.companies, SITE.asOf)
+const freshCompanies = isIndustry && page === 1 ? freshFinancialCompanies(hub.companies) : []
 if (page === 1) {
     const kommunHubs = new Map(site.municipalities.map((h) => [h.code, h]))
     const industryHubs = new Map(site.industries.map((h) => [h.code, h]))
@@ -57,6 +58,12 @@ const crossList = [...cross.values()].sort((a, b) => b.n - a.n)
 >
     <div class="hd">
         {page === 1 && <HubStats companies={hub.companies} no="Tabell 1" title={isIndustry ? 'Branschen i siffror' : 'Kommunens företag i siffror'} />}
+        {freshCompanies.length > 0 && <section class="hd__fresh">
+            <h2 id="senaste-boksluten">Senaste boksluten</h2>
+            <ul>
+                {freshCompanies.map((c) => <li><a href={c.p}>{c.n}</a><time datetime={c.per!.filedAt ?? c.per!.end}>{c.per!.filedAt ? `Inlämnat ${date(c.per!.filedAt)}` : `Bokslutsdag ${date(c.per!.end)}`}</time></li>)}
+            </ul>
+        </section>}
         {bankruptcies.length > 0 && <p><a href={bankruptcyHubPath(hub)}>{bankruptcies.length} företag med konkursstatus i underlaget</a>. Statusen gäller senast hämtade uppgifter, inte alla konkurser under en viss period.</p>}
         {
             !hub.substantial && (
@@ -111,5 +118,25 @@ const crossList = [...cross.values()].sort((a, b) => b.n - a.n)
         display: flex;
         flex-wrap: wrap;
         gap: 8px 24px;
+    }
+    .hd__fresh ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: 8px 24px;
+    }
+    .hd__fresh li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid var(--rule);
+        padding: 8px 0;
+    }
+    .hd__fresh time {
+        flex: 0 0 auto;
+        color: var(--ink-2);
+        font-size: 0.9rem;
     }
 </style>

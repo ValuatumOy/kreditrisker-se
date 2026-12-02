@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { USED_VARS } from './map.ts'
+import { REPORT_PEER_SOURCE_VARS } from './report-peer-values.ts'
 
 export interface ModelData {
     followedModelId: number
@@ -43,8 +44,9 @@ export interface ApiCompany {
     companyData?: Record<string, string | undefined>
 }
 
-/** Bumped whenever USED_VARS changes, so older cache files are fetched again. */
+/** Incompatible cache changes require a refresh. New optional variables are collected on refresh. */
 export const CACHE_VERSION = 5
+export const REPORT_PEER_REQUEST_SIZE = 10
 
 export interface Bundle {
     cacheVersion?: number
@@ -116,6 +118,22 @@ export async function fetchBundle(fid: string): Promise<Bundle | null> {
     fs.mkdirSync(cacheDir(), { recursive: true })
     fs.writeFileSync(file, JSON.stringify(bundle))
     return bundle
+}
+
+/** A small projection for existing report peers, without re-fetching company profiles. */
+export function fetchReportPeerModels(fids: number[]): Promise<Record<string, ModelData>> {
+    if (!fids.length || fids.length > REPORT_PEER_REQUEST_SIZE || new Set(fids).size !== fids.length
+        || fids.some(fid => !Number.isSafeInteger(fid) || fid <= 0))
+        throw new Error('Invalid model identifiers for report peer request')
+    return call('/rest/modeldata', {
+        method: 'POST',
+        body: JSON.stringify({
+            fids,
+            varPoses: ['Y-1', 'Y-2'].flatMap(relPos => REPORT_PEER_SOURCE_VARS.map(varName => ({ varName, relPos }))),
+            includeHistoryData: true,
+            includeEstimates: false,
+        }),
+    })
 }
 
 /** Runs f over items with at most n in flight, keeping order. */

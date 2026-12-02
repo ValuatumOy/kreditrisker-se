@@ -1,5 +1,5 @@
 ---
-import { FLAGS, SITE } from '../config/site.ts'
+import { SITE } from '../config/site.ts'
 import LogoMark from './LogoMark.astro'
 const year = SITE.asOf.slice(0, 4)
 const cols = [
@@ -13,7 +13,8 @@ const cols = [
     <div class="shell foot__grid">
         <div class="foot__brand">
             <a href="/" class="foot__name"><LogoMark tone="dark" />{SITE.name}</a>
-            <p>Bokslut, nyckeltal och kreditrisk för svenska företag. <span class="tone">Byggt av {SITE.provider.name}.</span></p>
+            <p>Bokslut, nyckeltal och kreditrisk för svenska företag. Byggt av <a href={SITE.provider.url}>{SITE.provider.name}</a>.</p>
+            <p><a href={`mailto:${SITE.provider.email}`}>{SITE.provider.email}</a></p>
         </div>
         {
             cols.map((c) => (
@@ -32,8 +33,7 @@ const cols = [
     </div>
     <div class="shell foot__base">
         <span>© {year} {SITE.provider.name} · FO-nummer {SITE.provider.businessId}</span>
-        {!FLAGS.checkout && <span>Tjänsten är under uppbyggnad. Inga rapporter om svenska företag säljs ännu.</span>}
-        <span>Foton: Unsplash</span>
+        <span>Miljöbilder från Unsplash</span>
         <button type="button" class="foot__consent" data-consent-open hidden>Cookieinställningar</button>
     </div>
 </footer>

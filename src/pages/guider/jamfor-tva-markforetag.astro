@@ -1,0 +1,218 @@
+---
+import Page from '../../layouts/Page.astro'
+import { SITE } from '../../config/site.ts'
+import { TEAM } from '../../content/team.ts'
+
+const title = 'Så jämför du två företag i samma bransch'
+const description = 'Jämför rörelsemarginal, soliditet och kassalikviditet i två svenska markföretag med hjälp av deras bokslut.'
+const path = '/guider/jamfor-tva-markforetag/'
+const author = TEAM.lauri
+const published = '2026-12-02'
+const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${SITE.origin}${path}#article`,
+    mainEntityOfPage: `${SITE.origin}${path}`,
+    headline: title,
+    description,
+    inLanguage: 'sv-SE',
+    datePublished: published,
+    author: { '@type': 'Person', name: author.name, url: new URL('/om/#' + author.id, SITE.origin).href },
+    publisher: { '@type': 'Organization', '@id': `${SITE.origin}/om/#provider`, name: SITE.provider.name, url: SITE.provider.url },
+}
+---
+
+<Page
+    title={title}
+    description={description}
+    path={path}
+    crumbs={[{ href: '/guider/', label: 'Guider' }, { label: 'Jämför två markföretag' }]}
+    lede="Åkerhielm och LMR omsatte drygt 30 miljoner kronor var 2025. Åkerhielms rörelseresultat steg och LMR:s sjönk."
+    jsonLd={[ld]}
+>
+    <p slot="head" class="byline">
+        Av <a href={'/om/#' + author.id}>{author.name}</a> <span aria-hidden="true">·</span>
+        <time datetime={published}>2 december 2026</time>
+    </p>
+    <article class="prose">
+        <p>
+            Börja med rörelsemarginal, soliditet och kassalikviditet när du jämför två företag i samma bransch. Gå sedan till raderna i bokslutet som
+            fick talen att röra sig. Samma nyckeltal kan stiga eller sjunka av helt olika skäl.
+        </p>
+        <p>
+            <a href="/foretag/5592418346/akerhielm-forvaltning-och-mark-ab/#bokslut">Åkerhielm Förvaltning och Mark AB</a> och{' '}
+            <a href="/foretag/5569089989/lmr-entreprenad-ab/#bokslut">LMR Entreprenad AB</a> är ett bra exempel. Båda har{' '}
+            <a href="/branscher/43120-mark-och-grundarbeten/">mark- och grundarbeten</a> som huvudbransch (SNI 43120), räkenskapsår januari–december och
+            drygt 30 miljoner kronor i nettoomsättning 2025. Åkerhielm hade i medeltal 8 anställda och LMR 3.
+        </p>
+
+        <h2>Nyckeltalen sida vid sida</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Nyckeltal 2024 och 2025">
+            <table class="comparison">
+                <caption>Utveckling från räkenskapsåret 2024 till 2025</caption>
+                <thead>
+                    <tr><th scope="col">Nyckeltal</th><th scope="col">Åkerhielm</th><th scope="col">LMR</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Nettoomsättning</th><td>18,9 → 30,6 Mkr</td><td>28,0 → 33,6 Mkr</td></tr>
+                    <tr><th scope="row">Rörelseresultat</th><td>0,84 → 1,59 Mkr</td><td>2,41 → 2,11 Mkr</td></tr>
+                    <tr><th scope="row">Rörelsemarginal</th><td>4,5 → 5,2 %</td><td>8,6 → 6,3 %</td></tr>
+                    <tr><th scope="row">Soliditet</th><td>58,4 → 48,3 %</td><td>47,4 → 58,8 %</td></tr>
+                    <tr><th scope="row">Kassalikviditet</th><td>127 → 142 %</td><td>185 → 282 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            Åkerhielms marginal steg och soliditeten sjönk. Hos LMR var det tvärtom. Båda fick högre kassalikviditet. Raderna bakom talen gör
+            utvecklingen lättare att förstå.
+        </p>
+
+        <h2>Rörelsemarginal: vart tog omsättningen vägen?</h2>
+        <p>
+            LMR:s nettoomsättning ökade med 5,6 miljoner kronor. Kostnaden för råvaror, förnödenheter och handelsvaror ökade med 6,0 miljoner.
+            Posten växte alltså mer i kronor än försäljningen, och rörelseresultatet sjönk med 0,3 miljoner.
+        </p>
+        <p>
+            Hos Åkerhielm tog samma post också en större del av omsättningen, men löner och andra ersättningar tog en mindre. Tillsammans stod posterna
+            för 84,2 procent av nettoomsättningen 2024 och 84,3 procent 2025.
+        </p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Kostnader som andel av nettoomsättningen">
+            <table class="comparison">
+                <caption>Andel av nettoomsättningen, 2024 → 2025</caption>
+                <thead>
+                    <tr><th scope="col">Kostnad</th><th scope="col">Åkerhielm</th><th scope="col">LMR</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Råvaror, förnödenheter och handelsvaror</th><td>62,3 → 66,8 %</td><td>79,8 → 84,6 %</td></tr>
+                    <tr><th scope="row">Löner och andra ersättningar</th><td>21,9 → 17,5 %</td><td>6,3 → 4,6 %</td></tr>
+                    <tr><th scope="row">Summa</th><td>84,2 → 84,3 %</td><td>86,1 → 89,2 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            Åkerhielms marginal har en detalj till. Övriga rörelseintäkter steg från 30 000 till 215 000 kronor. Utan dem hade marginalen varit
+            4,3 procent 2024 och 4,5 procent 2025. Rörelseresultatet ökade även utan posten, men större delen av marginallyftet kommer därifrån.
+        </p>
+
+        <h2>Soliditet: den kan sjunka trots att eget kapital växer</h2>
+        <p>
+            Åkerhielms soliditet sjönk med 10,1 procentenheter. Samtidigt ökade eget kapital inklusive obeskattade reserver från 3,7 till
+            5,2 miljoner kronor. Tillgångarna växte snabbare, från 6,3 till 10,7 miljoner. Leverantörsskulderna gick från 0,3 till 3,0 miljoner,
+            vilket motsvarar drygt 60 procent av balansomslutningens ökning.
+        </p>
+        <p>
+            Hos LMR ökade eget kapital inklusive obeskattade reserver från 4,4 till 5,3 miljoner medan tillgångarna låg kvar på drygt 9 miljoner.
+            Soliditeten steg därför, trots att rörelseresultatet var lägre än året före. Läs alltid täljaren och nämnaren var för sig.
+        </p>
+
+        <h2>Kassalikviditet: se vilka tillgångar som räknas med</h2>
+        <p>
+            LMR:s kassalikviditet steg från 185 till 282 procent. Under samma år nästan halverades kassan, från 5,6 till 2,8 miljoner kronor.
+            Kassalikviditeten steg främst för att de kortfristiga skulderna minskade från 4,6 till 3,0 miljoner kronor. Förutbetalda kostnader och
+            upplupna intäkter ökade samtidigt från 2,4 till 4,4 miljoner kronor och vägde nästan upp minskningen i kassan. Posten utgjorde 52 procent
+            av tillgångarna i nyckeltalet, mot 28 procent året före. Utan den hade kassalikviditeten varit 134 procent 2024 och 136 procent 2025.
+        </p>
+        <p>
+            Även Åkerhielms tal steg, från 127 till 142 procent. Kassan ökade från 0,3 till 2,0 miljoner, samtidigt som leverantörsskulderna var
+            3,0 miljoner på bokslutsdagen. Kassalikviditeten säger ingenting om när fordringarna betalas in eller när skulderna förfaller.
+        </p>
+
+        <h2>Två år är ingen trend</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Omsättning och rörelsemarginal 2021–2025">
+            <table class="comparison">
+                <caption>Nettoomsättning och rörelsemarginal</caption>
+                <thead>
+                    <tr><th scope="col">År</th><th scope="col">Åkerhielm</th><th scope="col">LMR</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">2021</th><td>2,7 Mkr · 11,7 %</td><td>6,2 Mkr · 17,3 %</td></tr>
+                    <tr><th scope="row">2022</th><td>13,6 Mkr · 18,5 %</td><td>11,7 Mkr · 10,6 %</td></tr>
+                    <tr><th scope="row">2023</th><td>15,3 Mkr · 11,6 %</td><td>8,2 Mkr · 2,9 %</td></tr>
+                    <tr><th scope="row">2024</th><td>18,9 Mkr · 4,5 %</td><td>28,0 Mkr · 8,6 %</td></tr>
+                    <tr><th scope="row">2025</th><td>30,6 Mkr · 5,2 %</td><td>33,6 Mkr · 6,3 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            Med fem år ändras läsningen. Åkerhielms marginal steg 2025, men var 18,5 procent 2022. Omsättningen har mer än fördubblats sedan dess,
+            medan rörelseresultatet gått från 2,5 till 1,6 miljoner kronor. LMR:s marginal sjönk 2025, men var ändå mer än dubbelt så hög som 2023.
+            Då omsatte LMR 8,2 miljoner, ungefär en fjärdedel av omsättningen 2025.
+        </p>
+
+        <h2>Jämför med branschens median</h2>
+        <p>
+            För mark- och grundarbeten var medianen för rörelsemarginalen 8,0 procent (3 516 företag), för soliditeten 51,7 procent (3 727 företag) och för
+            omsättningstillväxten 2,1 procent (3 185 företag). Siffrorna gäller räkenskapsåret januari–december 2025 i Valuatums databas, per den
+            1 december 2026.
+        </p>
+        <p>
+            Båda företagen växte snabbare än medianen och hade lägre rörelsemarginal. LMR:s soliditet låg över medianen och Åkerhielms under.
+            I medianen väger små och stora företag lika, så den visar branschens mittpunkt och sätter inget mål för det enskilda företaget.
+        </p>
+
+        <h2>Vad du bör kontrollera härnäst</h2>
+        <p>Bokslutet visar vilka rader som ändrades. Orsakerna får du söka i förvaltningsberättelsen, i noterna eller hos företaget.</p>
+        <ul>
+            <li><strong>Inköp:</strong> Vad ingår i råvaror, förnödenheter och handelsvaror? Fråga hur mycket som är material och hur mycket som är inköpta tjänster.</li>
+            <li><strong>Upplupna intäkter:</strong> Vad ligger bakom posten, och när ska beloppen faktureras och betalas?</li>
+            <li><strong>Leverantörsskulder:</strong> Är nivån på bokslutsdagen normal för året?</li>
+            <li><strong>Övriga rörelseintäkter:</strong> Återkommer intäkten nästa år?</li>
+            <li><strong>Eget kapital:</strong> LMR:s eget kapital ökade 0,8 miljoner mindre än årets resultat. Kontrollera om det beror på utdelning.</li>
+        </ul>
+        <p>
+            Samma ordning fungerar för andra företag: jämför nyckeltalen, hitta raderna som drev förändringen, gå fem år bakåt och ställ sedan frågorna.
+            Läs mer om <a href="/guider/nyckeltal/">soliditet, kassalikviditet och marginaler</a> eller om hur du{' '}
+            <a href="/guider/las-en-arsredovisning/">läser en årsredovisning</a>.
+        </p>
+
+        <p class="small muted">
+            Källa: respektive företags bokslut i Valuatums databas. Kostnadsandelar och nyckeltal utan enskilda poster har vi räknat ur samma bokslut.{' '}
+            <a href="/metod/">Så räknar vi nyckeltalen.</a> Artikeln beskriver bokslutsuppgifter och bedömer inte företagens kreditvärdighet.
+        </p>
+    </article>
+</Page>
+
+<style>
+    .byline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-block-start: 1.25rem;
+        color: var(--ice-2);
+        font-size: 0.9rem;
+    }
+
+    .byline a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.17em;
+    }
+
+    .prose {
+        max-width: 760px;
+    }
+
+    .comparison {
+        width: 100%;
+        border-collapse: collapse;
+        margin-block: 1.5rem;
+        font-size: clamp(0.82rem, 0.6vw + 0.75rem, 1rem);
+    }
+
+    caption {
+        color: var(--ink-3);
+        text-align: left;
+        margin-bottom: 0.5rem;
+    }
+
+    td {
+        white-space: nowrap;
+    }
+
+    th,
+    td {
+        border-bottom: 1px solid var(--rule);
+        padding: 0.65rem 0.35rem;
+        text-align: left;
+    }
+</style>

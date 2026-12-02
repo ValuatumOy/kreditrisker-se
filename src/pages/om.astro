@@ -2,19 +2,21 @@
 import Page from '../layouts/Page.astro'
 import Doc from '../components/Doc.astro'
 import { SITE } from '../config/site.ts'
+import { TEAM } from '../content/team.ts'
 import { providerJsonLd } from '../lib/seo.ts'
 const p = SITE.provider
 ---
 
 <Page
     title="Om tjänsten och kontakt"
-    description={`${SITE.name} tillhandahålls av ${p.name}. Kontaktuppgifter, rättelser och leverantörsuppgifter.`}
+    description={`${SITE.name} tillhandahålls av ${p.name}. Möt teamet och hitta kontaktuppgifter, rättelser och leverantörsuppgifter.`}
     path="/om/"
     jsonLd={[providerJsonLd()]}
     lede={`${SITE.name} är en tjänst för att granska svenska företag innan man gör affärer med dem. Den byggs och drivs av ${p.name}.`}
 >
-    <Doc toc={[['leverantor', 'Leverantör'], ['kontakt', 'Kontakt'], ['rattelse', 'Rättelser'], ['status', 'Status']]}>
+    <Doc toc={[['leverantor', 'Leverantör'], ['teamet', 'Teamet'], ['tjansten', 'Så fungerar tjänsten'], ['kontakt', 'Kontakt'], ['rattelse', 'Rättelser']]}>
         <h2 id="leverantor">Leverantör</h2>
+        <p><a href={p.url}><img src={p.logoPath} alt="Valuatum" width="64" height="64" /></a></p>
         <dl>
             <dt>Företag</dt>
             <dd>{p.name}</dd>
@@ -32,6 +34,31 @@ const p = SITE.provider
             använder svenska företagsuppgifter.
         </p>
 
+        <h2 id="teamet">Teamet</h2>
+        <ul class="team">
+            {Object.values(TEAM).map((person) => (
+                <li id={person.id}>
+                    <div>
+                        <h3><a href={person.linkedin}>{person.name}</a></h3>
+                        <p>{person.title}</p>
+                    </div>
+                    {'photo' in person
+                        ? <img src={person.photo.src} alt="" width="80" height="80" loading="lazy" />
+                        : <span class="team__initials" aria-hidden="true">{person.initials}</span>}
+                </li>
+            ))}
+        </ul>
+
+        <h2 id="tjansten">Så fungerar tjänsten</h2>
+        <p>
+            Företagsprofilerna är gratis. På företagets sida ser du vilka rapporter du kan beställa och vad de kostar.
+            När du beställer en rapport får du den som PDF via e-post. Läs om <a href="/rapporter/">rapporterna</a> och <a href="/leverans/">leverans och ångerrätt</a>.
+        </p>
+        <p>
+            Valuatum hämtar nya årsredovisningar från Bolagsverket varje vecka. På varje företagsprofil står när vi hämtade uppgifterna och vilken period de gäller.
+            Läs om <a href="/kallor/">datakällorna</a> och <a href="/metod/">hur vi räknar ut nyckeltalen</a>.
+        </p>
+
         <h2 id="kontakt">Kontakt</h2>
         <p>E-post: <a href={`mailto:${p.email}`}>{p.email}</a></p>
         <p>Telefon: <a href="tel:+358451230308">{p.phone}</a></p>
@@ -41,11 +68,49 @@ const p = SITE.provider
             Om uppgifter om ditt företag är fel, skicka organisationsnummer, vilken uppgift som gäller och vad som är rätt. Vi jämför med källan. Är felet vårt rättar vi det
             vid nästa publicering; står felet i källan, till exempel i en inlämnad årsredovisning, behöver det rättas där.
         </p>
-
-        <h2 id="status">Status</h2>
-        <p>
-            Tjänsten är under uppbyggnad. Innan svenska företagsuppgifter publiceras och rapporter säljs ska datalicenser, integritetsfrågor, eventuellt tillstånd enligt
-            kreditupplysningslagen, betalning och villkor vara granskade.
-        </p>
     </Doc>
 </Page>
+
+<style>
+    .prose .team {
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--rule);
+    }
+    .team li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-block: 20px;
+        border-bottom: 1px solid var(--rule);
+        scroll-margin-top: 100px;
+    }
+    .prose .team li + li {
+        margin-top: 0;
+    }
+    .team h3 {
+        margin: 0;
+        font-size: 1.15rem;
+    }
+    .team p {
+        margin-top: 4px;
+        color: var(--ink-3);
+        font-size: var(--step--1);
+    }
+    .team img {
+        flex-shrink: 0;
+        border-radius: 8px;
+        object-fit: cover;
+    }
+    .team__initials {
+        display: inline-grid;
+        flex: 0 0 80px;
+        place-items: center;
+        height: 80px;
+        border-radius: 50%;
+        background: #dfebe2;
+        color: #123d2e;
+        font-weight: 600;
+    }
+</style>

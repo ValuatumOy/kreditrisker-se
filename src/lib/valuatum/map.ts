@@ -16,6 +16,7 @@
 // is SNI 2025 since 2026-10-08.
 
 import { SCHEMA_VERSION, type BalanceSheet, type CompanyRecord, type CompanyStatusCode, type FiscalPeriod, type IncomeStatement, type KeyRatios, type LegalFormCode, type SourceRef, type Value } from '../contract/types.ts'
+import { REPORT_PEER_SOURCE_VARS, reportPeerValues, type ReportPeerValues } from './report-peer-values.ts'
 import { KOMMUNER } from '../../config/kommuner.ts'
 import { parseOrgnr } from '../orgnr.ts'
 import { periodsConsecutive } from '../metrics.ts'
@@ -180,6 +181,7 @@ export const USED_VARS = new Set<string>([
     ...Object.values(INCOME_VARS),
     ...Object.values(BALANCE_VARS),
     ...Object.values(RATIO_VARS),
+    ...REPORT_PEER_SOURCE_VARS,
     EMPLOYEES,
     PERIOD_MONTHS,
     PERIOD_END,
@@ -217,7 +219,7 @@ function companyStatus(data: Record<string, string | undefined>): { code: Compan
     return { code: data.TILAKOODI === '1' ? 'active' : 'unknown' }
 }
 
-export type MapResult = { ok: true; record: CompanyRecord } | { ok: false; reason: string }
+export type MapResult = { ok: true; record: CompanyRecord; peers: ReportPeerValues } | { ok: false; reason: string }
 
 const kommunByName = new Map(Object.entries(KOMMUNER).map(([code, k]) => [k.name.toLowerCase(), code]))
 
@@ -244,6 +246,7 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
         .reverse()
 
     const periods: FiscalPeriod[] = []
+    let peers: ReportPeerValues = {}
     const reportedSalesByPeriod = new Map<FiscalPeriod, number>()
     for (const y of years) {
         const row = md.dataMap[y]
@@ -292,6 +295,7 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
             ratios: values(RATIO_VARS, 1, false),
             employees: employees === undefined ? { status: 'missing', reason: 'not_in_source' } : { status: 'reported', value: Math.round(employees), source: src },
         }
+        if (periods.length === 0) peers = reportPeerValues(row, period)
         periods.push(period)
         const sales = get(INCOME_VARS.netSales)
         if (sales !== undefined) reportedSalesByPeriod.set(period, sales)
@@ -322,5 +326,5 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
         periods,
         provenance: { batchId: opts.batchId, importedAt: opts.importedAt, sources: [src] },
     }
-    return { ok: true, record }
+    return { ok: true, record, peers }
 }

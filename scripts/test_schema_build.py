@@ -5,7 +5,7 @@ import os
 from html.parser import HTMLParser
 from pathlib import Path
 import unittest
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 
 def clean(value):
@@ -123,6 +123,18 @@ class SchemaBuildTest(unittest.TestCase):
         self.assertEqual(address['addressCountry'], 'FI')
         for field in ('streetAddress', 'postalCode', 'addressLocality'):
             self.assertIn(clean(address[field]), clean(self.about.body))
+
+    def test_home_and_about_share_provider_identity_and_logo(self):
+        providers = self.home.objects('Organization')
+        self.assertEqual(len(providers), 1)
+        provider = providers[0]
+        self.assertEqual(provider, self.about.objects('Organization')[0])
+        self.assertEqual(self.home.objects('WebSite')[0]['publisher']['@id'], provider['@id'])
+        logo = urlsplit(provider['logo'])
+        self.assertEqual(logo.netloc, urlsplit(self.home.canonical).netloc)
+        self.assertTrue((self.root / logo.path.lstrip('/')).is_file())
+        for page in (self.home, self.about):
+            self.assertIn(provider['name'], page.body)
 
     def test_guides_identify_the_article_publisher_and_visible_date(self):
         provider = self.about.objects('Organization')[0]

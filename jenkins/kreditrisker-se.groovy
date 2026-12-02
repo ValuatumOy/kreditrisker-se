@@ -169,6 +169,7 @@ The fields below are already set for a production run; leave them as they are.''
                 sh '''#!/bin/bash
                     set -e
                     SE_DATA_SOURCE=build NODE_OPTIONS=--max-old-space-size=8192 npm run build
+                    mkdir -p dist/rapportunderlag
                     for prefix in branscher kommuner konkurser; do
                         [ -s "dist/$prefix/index.html" ] || { echo "Missing complete $prefix output" >&2; exit 1; }
                     done
@@ -202,10 +203,10 @@ The fields below are already set for a production run; leave them as they are.''
                     invalidate_and_wait '/sitemap-*'
                     # A failed deployment must leave a safe state for the next incremental run.
                     aws s3 cp data/build/index-checkpoint.jsonl "$STATE_URI" --only-show-errors
-                    aws s3 cp --recursive dist "s3://$BUILD_BUCKET" --exclude 'sitemap-*.xml' --only-show-errors
+                    aws s3 cp --recursive dist "s3://$BUILD_BUCKET" --exclude 'sitemap-*.xml' --exclude 'rapportunderlag/*' --only-show-errors
                     # These directories are rebuilt in full on every run. Remove obsolete
                     # list pages, but never sync-delete incremental company pages or assets.
-                    for prefix in branscher kommuner konkurser; do
+                    for prefix in branscher kommuner konkurser rapportunderlag; do
                         aws s3 sync "dist/$prefix/" "s3://$BUILD_BUCKET/$prefix/" --delete --only-show-errors
                     done
                     while read -r prefix; do

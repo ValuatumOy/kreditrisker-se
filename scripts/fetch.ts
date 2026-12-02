@@ -61,6 +61,7 @@ async function main() {
         await mapLimit(batch, Number(process.env.SE_FETCH_CONCURRENCY ?? 8), async (param) => {
             if (writeError) return
             let page: PublishedCompany
+            let indexRow: IndexRow
             let review: string[]
             try {
                 const bundle = await fetchBundle(param.fid)
@@ -74,6 +75,7 @@ async function main() {
                 const history = prev ? [...prev.rf.map(slugOf), slugOf(prev.p)] : undefined
                 page = publishCompany(mapped.record, history, SITE.asOf)
                 if (!page.quality.publishable) return void rejected.push({ ...param, reason: 'not publishable (sole trader)' })
+                indexRow = { ...toRow(page), ...mapped.peers }
                 review = valid.warnings
             } catch (e) {
                 rejected.push({ ...param, reason: e instanceof Error ? e.message : String(e) })
@@ -88,7 +90,7 @@ async function main() {
                 return
             }
             pageCount++
-            rows.set(page.record.orgnr, toRow(page))
+            rows.set(indexRow.o, indexRow)
             if (review.length) warnings.push({ fid: param.fid, orgnr: page.record.orgnr, name: page.record.name, periods: page.record.periods.map((p) => p.end), warnings: review })
         })
         if (writeError) throw writeError

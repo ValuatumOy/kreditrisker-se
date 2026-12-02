@@ -46,6 +46,10 @@ export interface IndexRow {
     sm?: true
     /** Source save revision actually rendered and verified; null = rendered with unknown source revision. */
     rv?: string | null
+    /** Fingerprint of the significant source content rendered at the canonical URL. */
+    ch?: string
+    /** Date visible content at this canonical URL last changed, set after HTML verification. */
+    lm?: string
     /** newest period */
     per?: { start: string; end: string; months: number; filedAt?: string }
     /** newest-period figures: net sales (and prior year), employees */
@@ -56,7 +60,11 @@ export interface IndexRow {
     om?: number
     er?: number
     rg?: number
-    /** import date, for sitemap lastmod */
+    /** Additional report percentages from the same model and fiscal period. */
+    fc?: number
+    roi?: number
+    ri?: number
+    /** import date, fallback for older sitemap rows */
     im: string
     /** when the company's data was last saved in Valuatum (ISO), from get_static_params */
     up?: string
@@ -67,6 +75,13 @@ export const RECENT_LIMIT = 100
 /** "Senast uppdaterade": profiles that pass the index threshold, newest save first. */
 export function recentlyUpdated(rows: IndexRow[], limit = RECENT_LIMIT): IndexRow[] {
     return rows.filter((r) => r.up && r.q).sort((a, b) => b.up!.localeCompare(a.up!) || a.n.localeCompare(b.n, 'sv')).slice(0, limit)
+}
+
+/** Indexable companies in a hub with a fresh latest financial period. */
+export function freshFinancialCompanies(rows: IndexRow[], limit = 5): IndexRow[] {
+    return rows.filter((r) => r.q && r.fr === 'current' && r.per)
+        .sort((a, b) => (b.per!.filedAt ?? b.per!.end).localeCompare(a.per!.filedAt ?? a.per!.end) || a.n.localeCompare(b.n, 'sv'))
+        .slice(0, limit)
 }
 
 export function toRow(c: PublishedCompany): IndexRow {

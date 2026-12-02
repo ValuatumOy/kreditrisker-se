@@ -1,35 +1,107 @@
 // Factual profile summary built only from values that exist. It describes;
 // it never judges (no "healthy", "risky", "strong").
 
-import type { PublishedCompany } from './contract/types.ts'
+import type { FiscalPeriod, PublishedCompany, Value } from './contract/types.ts'
 import { compactSek, count, kommunName, LEGAL_FORM_TEXT, percent, periodLabel, STATUS_TEXT } from './format.ts'
-import { metricsOf, numeric } from './metrics.ts'
+import { metricsOf, numeric, periodsConsecutive } from './metrics.ts'
+
+function comparable(current: FiscalPeriod, previous?: FiscalPeriod): previous is FiscalPeriod {
+    return !!previous && current.months === 12 && previous.months === 12
+        && current.currency === previous.currency && current.framework === previous.framework
+        && current.consolidated === previous.consolidated && periodsConsecutive(current, previous)
+}
+
+const percentFormat = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const percentText = (part: number) => `${percentFormat.format(part * 100)} %`
+
+function metricChange(label: string, before: Value, after: Value, format = percent): string | undefined {
+    const oldValue = numeric(before)
+    const newValue = numeric(after)
+    if (oldValue === undefined || newValue === undefined || !Number.isFinite(oldValue) || !Number.isFinite(newValue)) return
+    const oldText = format(before).text
+    const newText = format(after).text
+    if (oldText === newText) return
+    return `${label} ${newValue > oldValue ? 'steg' : 'sjönk'} från ${oldText} till ${newText}`
+}
+
+export function financialChange(c: PublishedCompany): string[] {
+    const [current, previous] = c.record.periods
+    if (!current || current.currency !== 'SEK' || !comparable(current, previous)) return []
+
+    const sales = numeric(current.income.netSales)
+    const priorSales = numeric(previous.income.netSales)
+    if (sales === undefined || priorSales === undefined || !Number.isFinite(sales) || !Number.isFinite(priorSales)
+        || sales <= 0 || priorSales <= 0) return []
+
+    // Amounts are easier to read when the operating result is larger than sales.
+    const useProfitAmount = [previous, current].some((p) => Math.abs(numeric(p.ratios.operatingMargin) ?? 0) > 1)
+    const profitChange = useProfitAmount
+        ? metricChange('rörelseresultatet', previous.income.operatingProfit, current.income.operatingProfit, compactSek)
+        : metricChange('rörelsemarginalen', previous.ratios.operatingMargin, current.ratios.operatingMargin)
+    const change = profitChange
+        ?? metricChange('soliditeten', previous.ratios.equityRatio, current.ratios.equityRatio)
+        ?? metricChange('kassalikviditeten', previous.ratios.quickRatio, current.ratios.quickRatio)
+    if (!change) return []
+
+    const salesChange = sales / priorSales - 1
+    if (!Number.isFinite(salesChange)) return []
+    const amount = compactSek(current.income.netSales).text
+    const growth = percentText(Math.abs(salesChange))
+    const salesClause = growth === '0,0 %'
+        ? `var nettoomsättningen ${amount}`
+        : `${salesChange > 0 ? 'ökade' : 'minskade'} nettoomsättningen med ${growth} till ${amount}`
+    const result = [`Räkenskapsåret ${periodLabel(current)} ${salesClause} och ${change}.`]
+
+    if (profitChange && !useProfitAmount) {
+        const cost = numeric(current.income.rawMaterialsAndGoods)
+        const priorCost = numeric(previous.income.rawMaterialsAndGoods)
+        if (cost !== undefined && priorCost !== undefined && Number.isFinite(cost) && Number.isFinite(priorCost)
+            && cost < 0 && priorCost < 0) {
+            const share = Math.abs(cost) / sales
+            const priorShare = Math.abs(priorCost) / priorSales
+            if (Number.isFinite(share) && Number.isFinite(priorShare) && percentText(share) !== percentText(priorShare)) {
+                result.push(`Kostnaden för råvaror, förnödenheter och handelsvaror motsvarade ${percentText(share)} av nettoomsättningen, mot ${percentText(priorShare)} året före.`)
+            }
+        }
+    }
+    return result
+}
 
 export function summarize(c: PublishedCompany): string[] {
     const r = c.record
     const out: string[] = []
     const form = LEGAL_FORM_TEXT[r.legalForm].toLowerCase()
     const where = r.municipality ? ` i ${kommunName(r.municipality.name)}` : ''
-    const what = r.sni[0] ? ` med verksamhet inom ${r.sni[0].label.toLowerCase()} (SNI ${r.sni[0].code})` : ''
-    out.push(`${r.name} är ${form === 'aktiebolag' || form === 'handelsbolag' || form === 'kommanditbolag' ? 'ett' : 'en'} ${form}${where}${what}.`)
+    const industry = r.sni[0]
+    const what = industry ? ` Huvudbranschen är ${industry.label.toLowerCase()} (SNI ${industry.code}).` : ''
+    const formText = r.legalForm === 'OTHER' ? 'registrerat' : `${form.endsWith('bolag') ? 'ett' : 'en'} ${form}`
+    out.push(`${r.name} är ${formText}${where}.${what}`)
     if (r.status.code !== 'active' && r.status.code !== 'unknown') out.push(`Registrerad status: ${STATUS_TEXT[r.status.code].toLowerCase()}.`)
 
-    const [p] = r.periods
+    const [p, prior] = r.periods
     if (!p) {
         out.push('Det finns inget bokslut för företaget i källan.')
         return out
     }
     const m = metricsOf(p)
     const year = periodLabel(p)
+    const changes = financialChange(c)
+    if (changes.length) {
+        out.push(...changes)
+        if (c.freshness === 'stale' || c.freshness === 'aging') out.push('Det är det senaste bokslutet vi har för företaget.')
+        return out
+    }
     const sales = compactSek(p.income.netSales)
     const ebit = compactSek(p.income.operatingProfit)
     const showGrossProfit = sales.state === 'missing' && (numeric(p.income.grossProfit) ?? 0) !== 0
     const parts: string[] = []
     if (sales.state !== 'missing' && sales.state !== 'not_applicable') {
         let s = `nettoomsättningen ${sales.text}`
-        const g = percent(m.revenueGrowth)
-        if (g.state === 'positive') s += `, en ökning med ${g.text} från året innan`
-        else if (g.state === 'negative') s += `, en minskning med ${g.text.replace('−', '')} från året innan`
+        if (comparable(p, prior)) {
+            const g = percent(m.revenueGrowth)
+            if (g.state === 'positive') s += `, en ökning med ${g.text} från året innan`
+            else if (g.state === 'negative') s += `, en minskning med ${g.text.replace('−', '')} från året innan`
+        }
         parts.push(s)
     }
     if (showGrossProfit) parts.push(`bruttoresultatet ${compactSek(p.income.grossProfit).text}`)

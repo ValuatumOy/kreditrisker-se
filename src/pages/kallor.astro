@@ -3,42 +3,42 @@ import Page from '../layouts/Page.astro'
 import Doc from '../components/Doc.astro'
 import { getSite } from '../lib/store.ts'
 const site = getSite()
+const onlySynthetic = site.synthetic && site.rows.every((row) => row.syn)
 ---
 
 <Page
     title="Datakällor"
-    description="Varifrån uppgifterna om svenska företag kommer, hur ofta de uppdateras och vad som gäller för att få använda dem."
+    description="Företagsuppgifter och digitala årsredovisningar från Bolagsverket, Valuatums nyckeltal och hur ofta underlaget uppdateras."
     path="/kallor/"
-    lede="Här beskriver vi källorna och vilka uppgifter de bidrar med."
+    lede="Företagsuppgifterna kommer från Bolagsverket. Valuatum räknar fram nyckeltalen ur boksluten."
 >
-    <Doc toc={[['nu', 'Läget just nu'], ['bolagsverket', 'Bolagsverket'], ['scb', 'SCB'], ['valuatum', 'Valuatum'], ['villkor', 'Villkor och rättelser']]}>
-        <h2 id="nu">Läget just nu</h2>
+    <Doc toc={[['nu', 'Uppdatering'], ['bolagsverket', 'Bolagsverket'], ['bransch', 'Bransch och kommun'], ['valuatum', 'Valuatum'], ['rattelser', 'Begränsningar och rättelser']]}>
+        <h2 id="nu">Uppdatering</h2>
         {
-            site.synthetic ? (
+            onlySynthetic ? (
                 <p>
                     Sajten innehåller bara <strong>syntetiska testdata</strong>: påhittade företag med organisationsnummer som börjar på 00, en serie som inte används i
                     Bolagsverkets register. De finns för att bygga och testa sidorna och visas inte i sökmotorer.
                 </p>
             ) : (
-                <p>Uppgifterna kommer från källorna nedan. Datum för hämtning och bokslutsperiod anges på varje profil.</p>
+                <p>
+                    Varje vecka hämtar Valuatum nya årsredovisningar från Bolagsverket och uppdaterar företagsprofiler i omgångar.
+                    Det kan därför dröja mellan importen och publiceringen av ett enskilt bokslut. På företagets sida står när vi hämtade uppgifterna och vilken period de gäller.
+                </p>
             )
         }
 
         <h2 id="bolagsverket">Bolagsverket</h2>
         <p>
-            Bolagsverket tillhandahåller sedan februari 2025 så kallade värdefulla datamängder avgiftsfritt via API: bland annat företagsnamn, organisationsform, adress,
-            verksamhetsbeskrivning, SNI-kod och digitalt inlämnade årsredovisningar. Årsredovisningarna finns i formatet iXBRL från 2020 och framåt.
+            Företagsuppgifterna och de digitalt inlämnade årsredovisningarna kommer från Bolagsverket via Valuatums dataimport.
+            Boksluten bygger på resultat- och balansräkningar i årsredovisningarna. Bolagsverket publicerar originalfilerna i sina
+            <a href="https://vardefulla-datamangder.bolagsverket.se/arsredovisningar/">veckopaket med digitala årsredovisningar</a>.
         </p>
-        <ul>
-            <li><strong>Vad vi planerar att hämta:</strong> registeruppgifter och resultat- och balansräkning ur digitalt inlämnade årsredovisningar.</li>
-            <li><strong>Begränsning:</strong> alla bolag lämnar inte in digitalt. Årsredovisningar som bara finns på papper visas som <em>saknas</em>.</li>
-            <li><strong>Uppdatering:</strong> vid varje dataleverans; hämtningsdatum anges på profilen.</li>
-        </ul>
 
-        <h2 id="scb">SCB</h2>
+        <h2 id="bransch">Bransch och kommun</h2>
         <p>
-            SCB:s företagsregister är en möjlig kompletterande källa för bransch (SNI) och kommun. SNI-koden anges på profilen med version, eftersom SCB inför en ny version av
-            näringsgrensindelningen (SNI 2025).
+            Bransch (SNI 2025) och säteskommun följer företagsuppgifterna vi får in. Vi kan också hämta kommunen ur årsredovisningen när den går att fastställa.
+            För att visas på en bransch- eller kommunlista behöver företaget ha uppgift om bransch respektive säteskommun.
         </p>
 
         <h2 id="valuatum">Valuatum</h2>
@@ -46,11 +46,11 @@ const site = getSite()
             Nyckeltal räknar Valuatum fram ur bokslutet med <a href="/metod/">publicerade formler</a>. I rapporterna används samma kreditriskmodell som i Finland.
         </p>
 
-        <h2 id="villkor">Villkor och rättelser</h2>
+        <h2 id="rattelser">Begränsningar och rättelser</h2>
         <p>
-            Innan företagsuppgifter publiceras ska villkoren för återanvändning av varje källa vara granskade, inklusive hur uppgifter om enskilda personer får användas.
-            Enskilda näringsidkare publiceras inte.
+            Underlaget omfattar inte alla företag eller räkenskapsår. Ett bokslut som saknas här kan ändå ha lämnats in till Bolagsverket, till exempel på papper.
+            Enskilda näringsidkare publiceras inte, eftersom deras organisationsnummer är personnummer.
         </p>
-        <p>Hittar du ett fel kan du <a href="/om/#rattelse">begära rättelse</a>. Vi rättar mot källan; står felet i källan hänvisar vi till den.</p>
+        <p>Hittar du ett fel kan du <a href="/om/#rattelse">begära rättelse</a>. Vi jämför uppgiften med källan och berättar vart du kan vända dig om källan behöver rättas.</p>
     </Doc>
 </Page>

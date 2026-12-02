@@ -32,6 +32,7 @@ export const SITE = {
         businessId: '1612398-8',
         country: 'Finland',
         url: 'https://www.valuatum.com/',
+        logoPath: '/valuatum-logo.png',
         email: env('SE_CONTACT_EMAIL') ?? 'contact25@valuatum.com',
         phone: '+358 45 123 0308',
         address: `${providerAddress.streetAddress}, ${providerAddress.postalCode} ${providerAddress.addressLocality}, Finland`,

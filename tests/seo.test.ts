@@ -5,6 +5,7 @@ import { publishCompany } from '../src/lib/publish.ts'
 import { companyJsonLd, companyTitle, crumbsJsonLd, providerJsonLd, serializeJsonLd } from '../src/lib/seo.ts'
 import { AS_OF, batch1 } from './helpers.ts'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 test('company markup identifies the directory page without inventing a website or founding date', () => {
     const company = publishCompany(batch1()[0], undefined, AS_OF)
@@ -25,6 +26,11 @@ test('provider markup uses the provider details shown on the about page', () => 
     const data = providerJsonLd()
     assert.equal(data.name, SITE.provider.name)
     assert.equal(data.url, SITE.provider.url)
+    assert.equal(data.logo, SITE.origin + SITE.provider.logoPath)
+    const logo = readFileSync(new URL('../public' + SITE.provider.logoPath, import.meta.url))
+    assert.equal(logo.toString('hex', 0, 8), '89504e470d0a1a0a')
+    assert.ok(logo.readUInt32BE(16) >= 112)
+    assert.ok(logo.readUInt32BE(20) >= 112)
     assert.equal(data.identifier.value, SITE.provider.businessId)
     assert.equal(data.taxID, SITE.provider.businessId)
     assert.equal(data.telephone, SITE.provider.phone)

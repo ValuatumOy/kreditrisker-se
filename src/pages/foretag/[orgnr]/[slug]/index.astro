@@ -146,6 +146,7 @@ const desc = summary.slice(0, 2).join(' ')
                         <h2 id="sammanfattning" class="co__summaryh">Sammanfattning</h2>
                         <p>{summary[0]}</p>
                         {latest && summary.length > 1 && <p>{summary.slice(1).join(' ')}</p>}
+                        {latest && <a class="co__summary-link small" href="#bokslut">Se siffrorna i bokslutet</a>}
                     </section>
 
                     {salesSeries.length > 1 && (
@@ -446,6 +447,12 @@ const desc = summary.slice(0, 2).join(' ')
     }
     .co__summary p:first-of-type {
         color: var(--ink);
+    }
+    .co__summary-link {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
     }
     .co__summaryh {
         font-family: var(--sans);

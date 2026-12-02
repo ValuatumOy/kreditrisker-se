@@ -136,6 +136,26 @@ Setup, once (nothing in the Jenkinsfile needs editing):
 
 `COMPANIES=all` is limited to 10,000 rows. Larger builds require a separately verified, bounded process; the limit is a safeguard, not a capacity guarantee.
 
+The site build writes the Swedish report comparison files at
+`/rapportunderlag/<sni>.json`. A file contains only medians and counts grouped by
+SNI 2025 and exact twelve-month financial period. Each metric requires ten
+company values. The directory is rebuilt and synced in full with each published
+site build. The regular fetch adds financing costs, ROI and relative indebtedness
+to refreshed index rows when the reporting period can be matched.
+
+For existing rows, use a fresh directory export from the Swedish build job and
+select a bounded subset of its original TSV rows. Backfill a copy of the
+verified index using the normal Swedish modeldata connection.
+
+```sh
+node --env-file-if-exists=.env scripts/backfill-report-peers.ts index.jsonl selected-models.tsv enriched-index.jsonl
+```
+
+The script matches the source revision, company, SNI and fiscal period before
+copying values. It reads ten models per request and writes a new local index.
+The output can be used as `SE_INDEX_IN` in a test build. Start with a small
+batch to measure the source response and metric coverage.
+
 The same serialized job runs once a week, on Wednesday between 1 and 2 am Finnish
 time (`TZ=Europe/Helsinki`, `H 1 * * 3`), after the Monday weekly import of
 Bolagsverket filings (about 5,500 a week, about 8 hours) has finished. Timer runs select

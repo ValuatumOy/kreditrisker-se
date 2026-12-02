@@ -50,6 +50,7 @@ export const providerJsonLd = () => ({
     '@id': `${SITE.origin}/om/#provider`,
     name: SITE.provider.name,
     url: SITE.provider.url,
+    logo: SITE.origin + SITE.provider.logoPath,
     identifier: { '@type': 'PropertyValue', propertyID: 'FO-nummer', value: SITE.provider.businessId },
     taxID: SITE.provider.businessId,
     address: { '@type': 'PostalAddress', ...SITE.provider.postalAddress },

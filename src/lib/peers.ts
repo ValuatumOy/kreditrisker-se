@@ -22,7 +22,7 @@ const comparable = (r: IndexRow) => r.q && r.fr === 'current' && r.per?.months =
 
 const cache = new WeakMap<Hub, { sorted: Record<PeerField, number[]>; place: Map<string, number> }>()
 
-const median = (s: number[]) => (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2)
+export const sortedMedian = (s: number[]) => (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2)
 
 export function benchmark(hub: Hub, row: IndexRow): Benchmark | null {
     if (!comparable(row)) return null
@@ -36,7 +36,7 @@ export function benchmark(hub: Hub, row: IndexRow): Benchmark | null {
     const { sorted, place } = c
     const rows = PEER_FIELDS.flatMap((field) => {
         const value = row[field]
-        return value === undefined || sorted[field].length < MIN_PEERS ? [] : [{ field, value, median: median(sorted[field]), peers: sorted[field].length }]
+        return value === undefined || sorted[field].length < MIN_PEERS ? [] : [{ field, value, median: sortedMedian(sorted[field]), peers: sorted[field].length }]
     })
     return rows.length ? { rows, place: sorted.ns.length >= MIN_PEERS ? place.get(row.o) : undefined, ranked: sorted.ns.length } : null
 }

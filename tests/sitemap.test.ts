@@ -39,6 +39,9 @@ test('real dataset: only threshold-passing canonical profiles are listed', () =>
         assert.ok(!listed.includes(excluded), `${excluded} must not be in the sitemap`)
     assert.ok(!urls.some((u) => site.redirects.some((r) => r.from === u)), 'no redirect source in sitemap')
     assert.ok(companyUrls(site).every((u) => /^\d{4}-\d{2}-\d{2}$/.test(u.lastmod!)))
+    const changed = site.rows.find((row) => row.ix)!
+    changed.lm = '2026-10-10'
+    assert.equal(companyUrls(site).find((url) => url.path === changed.p)!.lastmod, '2026-10-10', 'verified visible-content date overrides filing/import fallbacks')
 })
 
 test('company sitemaps can be held back while old profiles still contain noindex', () => {

@@ -8,7 +8,8 @@ import Circuit from '../components/Circuit.astro'
 import Val from '../components/Val.astro'
 import Icon from '../components/Icon.astro'
 import { getDemoSite, getSite } from '../lib/store.ts'
-import { SITE, FLAGS } from '../config/site.ts'
+import { SITE } from '../config/site.ts'
+import { providerJsonLd } from '../lib/seo.ts'
 import { compactSek, percent } from '../lib/format.ts'
 import { FORMULAS, metricsOf, numeric } from '../lib/metrics.ts'
 import { staticReportState } from '../lib/reports/availability.ts'
@@ -47,6 +48,7 @@ const states: { label: string; value: Value; fmt: 'sek' | 'pct'; means: string }
 ]
 const reports = (['basic', 'ai'] as const).map((p) => ({ p, s: staticReportState(p, null) }))
 const reportsAvailable = reports.some(({ s }) => s.kind === 'available')
+const provider = providerJsonLd()
 const explore = [
     { href: '/branscher/', title: 'Branscher', text: 'Företag efter huvudbransch (SNI).', n: `${site.industries.length}` },
     { href: '/kommuner/', title: 'Kommuner', text: 'Företag efter säteskommun.', n: `${site.municipalities.length}` },
@@ -61,13 +63,13 @@ const statement =
     title="Bokslut, nyckeltal och kreditrisk för svenska företag"
     description="Sök svenska företag på namn eller organisationsnummer. Bokslut i flera år, nyckeltal med öppna formler och tydliga källor för varje siffra."
     path="/"
-    jsonLd={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.origin + '/', inLanguage: 'sv-SE' }]}
+    jsonLd={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.origin + '/', inLanguage: 'sv-SE', publisher: { '@id': provider['@id'] } }, provider]}
 >
     <!-- ============================================================ HERO -->
     <section class="hero">
         <Circuit />
         <div class="shell hero__inner">
-            <p class="hero__badge reveal"><svg class="hero__sq" viewBox="11.5 9 41.5 41.5" aria-hidden="true"><path d="M13 14h11l8 24.5V50h-5.5z" fill="#1d3d31" /><path d="M32 38.5 41.5 9H52L37.5 50H32z" fill="#4f8a6c" /></svg> Byggt av Valuatum</p>
+            <p class="hero__badge reveal"><img class="hero__sq" src={SITE.provider.logoPath} alt="" width="24" height="24" /> Byggt av <a href={SITE.provider.url}>Valuatum</a></p>
             <h1 class="reveal" style="--d:1">Se siffrorna bakom <span class="tone">svenska företag</span></h1>
             <p class="hero__sub reveal" style="--d:2">Bokslut, nyckeltal och källor på ett ställe. Varje siffra visar räkenskapsår och hur aktuell den är.</p>
             <div class="hero__search reveal" style="--d:3">
@@ -134,7 +136,7 @@ const statement =
         <div class="shell">
             <div class="section__head">
                 <h2 class="reveal">Kolla kunden <span class="tone">innan du skickar fakturan.</span></h2>
-                <p class="reveal" style="--d:1">En profil per organisationsnummer, byggd på inlämnade årsredovisningar och uppdaterad när nya bokslut registreras.</p>
+                <p class="reveal" style="--d:1">En profil per organisationsnummer, byggd på inlämnade årsredovisningar. Webbplatsen uppdateras veckovis.</p>
             </div>
             <div class="bento">
                 <article class="tile tile--search reveal" data-spotlight>
@@ -217,16 +219,16 @@ const statement =
                 <Picture src={laplandImg} alt="Snötäckt fjällandskap i Lappland i kvällsljus" formats={['avif', 'webp']} widths={[700, 1200]} sizes="(max-width: 900px) 100vw, 50vw" class="sources__img" />
                 <div class="sources__chip">
                     <b>Bolagsverket</b>
-                    <span>Årsredovisning 2025 · registrerad 15 maj 2026</span>
+                    <span>Digitalt inlämnade årsredovisningar</span>
                 </div>
             </div>
             <div class="sources__copy">
                 <p class="chip reveal"><Icon name="doc" /> Källor</p>
                 <h2 class="reveal">Källan står <span class="tone">under varje tabell.</span></h2>
-                <p class="lede reveal" style="--d:1">Där står också vilket räkenskapsår siffrorna gäller och när vi hämtade dem.</p>
+                <p class="lede reveal" style="--d:1">Där står också vilket räkenskapsår siffrorna gäller. Hämtningsdatum finns på företagsprofilen.</p>
                 <ul class="sources__list">
                     <li class="reveal" style="--d:2"><b>Bolagsverket</b><span>Registeruppgifter och digitalt inlämnade årsredovisningar.</span></li>
-                    <li class="reveal" style="--d:3"><b>SCB</b><span>Bransch (SNI) och kommun, där det kompletterar.</span></li>
+                    <li class="reveal" style="--d:3"><b>Varje vecka</b><span>Valuatum importerar nya årsredovisningar och uppdaterar webbplatsen.</span></li>
                     <li class="reveal" style="--d:4"><b>Valuatum</b><span>Nyckeltal med publicerade formler.</span></li>
                 </ul>
                 <p class="small muted reveal"><a href="/kallor/">Om datakällorna</a></p>
@@ -240,8 +242,8 @@ const statement =
         <div class="reports__shade" aria-hidden="true"></div>
         <div class="shell reports__inner">
             <div class="section__head">
-                <h2 class="reveal">{reportsAvailable ? 'Rapporter om svenska företag.' : <>Rapporterna <span class="tone">kommer senare.</span></>}</h2>
-                <p class="reveal" style="--d:1">{reportsAvailable ? 'Välj en rapport på företagets sida.' : 'Rapporterna om svenska företag är under utveckling. Vi visar inga priser och tar inga beställningar förrän allt är granskat.'}</p>
+                <h2 class="reveal">Rapporter om svenska företag.</h2>
+                <p class="reveal" style="--d:1">{reportsAvailable ? 'Välj en rapport på företagets sida. Du får den som PDF via e-post.' : 'Här ser du vad rapporterna innehåller och kan öppna exempelrapporter.'}</p>
             </div>
             <div class="reports__grid">
                 {
@@ -265,7 +267,7 @@ const statement =
                                 ))}
                             </ul>
                             <div class="rcard__foot">
-                                <span class="rcard__price">{s.kind === 'available' && s.price ? `${s.price.amountSek.toLocaleString('sv-SE')} kr inkl. moms för konsument i Sverige` : 'Pris: inte fastställt'}</span>
+                                {s.kind === 'available' && s.price && <span class="rcard__price">{s.price.amountSek.toLocaleString('sv-SE')} kr inkl. moms för konsument i Sverige</span>}
                                 <a class="btn" href={p === 'basic' ? '/rapporter/bas/' : '/rapporter/ai/'}>
                                     Läs mer
                                 </a>
@@ -309,7 +311,7 @@ const statement =
         <div class="shell cta__inner">
             <h2 class="reveal">Börja med ett <span class="tone">organisations&shy;nummer.</span></h2>
             <div class="cta__search reveal" style="--d:1"><SearchBox id="cta-q" /></div>
-            {!FLAGS.checkout && <p class="small reveal" style="--d:2">Profilerna är gratis. Rapporter säljs inte ännu.</p>}
+            <p class="small reveal" style="--d:2">Företagsprofilerna är gratis.</p>
         </div>
     </section>
 </Base>

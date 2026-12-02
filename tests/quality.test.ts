@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { assessQuality } from '../src/lib/quality.ts'
 import { freshnessOf } from '../src/lib/freshness.ts'
-import { summarize } from '../src/lib/summary.ts'
+import { financialChange, summarize } from '../src/lib/summary.ts'
 import { buildSite, publishCompany, relatedCompanies, toRow, type Site, type IndexRow } from '../src/lib/publish.ts'
 import { AS_OF, batch1, byName } from './helpers.ts'
 import type { CompanyRecord } from '../src/lib/contract/types.ts'
@@ -80,13 +80,59 @@ test('summary states facts only and flags stale data', () => {
     const stale = publishCompany(byName(batch1(), 'Exempel Metall'), undefined, AS_OF)
     const text = summarize(stale).join(' ')
     assert.match(text, /Linköpings kommun/)
-    assert.match(text, /senaste bokslutet i källan avser 2022/)
+    assert.match(text, /Räkenskapsåret 2022/)
+    assert.match(text, /det senaste bokslutet vi har för företaget/)
     assert.doesNotMatch(text, /nyare siffror finns inte/)
     assert.doesNotMatch(text, /frisk|stark|riskabel|svag|sund/i)
     const sparse = summarize(publishCompany(byName(batch1(), 'Exempel Fastigheter'), undefined, AS_OF)).join(' ')
     assert.match(sparse, /Umeå kommun/)
     assert.doesNotMatch(sparse, /Soliditeten/)
     assert.doesNotMatch(sparse, /rörelseresultatet/)
+})
+
+test('summary connects comparable sales, margin and reported cost shares', () => {
+    const r = byName(batch1(), 'Exempel Mjukvara')
+    const [current, previous] = r.periods
+    current.income.netSales = { status: 'reported', value: 311_667_000, source: current.source }
+    previous.income.netSales = { status: 'reported', value: 215_271_000, source: previous.source }
+    current.ratios.operatingMargin = { status: 'reported', value: 0.106, source: current.source }
+    previous.ratios.operatingMargin = { status: 'reported', value: 0.111, source: previous.source }
+    current.income.rawMaterialsAndGoods = { status: 'reported', value: -230_716_000, source: current.source }
+    previous.income.rawMaterialsAndGoods = { status: 'reported', value: -156_391_000, source: previous.source }
+    const company = publishCompany(r, undefined, AS_OF)
+    const [lead, costs] = financialChange(company)
+    assert.match(lead, /ökade nettoomsättningen med 44,8 % till 311,7 Mkr och rörelsemarginalen sjönk från 11,1 % till 10,6 %/)
+    assert.match(costs, /74,0 % av nettoomsättningen, mot 72,6 % året före/)
+    assert.equal(summarize(company)[1], lead)
+
+    previous.income.rawMaterialsAndGoods = { status: 'missing', reason: 'not_in_source' }
+    assert.deepEqual(financialChange(company), [lead])
+    previous.income.rawMaterialsAndGoods = { status: 'reported', value: 0, source: previous.source }
+    assert.deepEqual(financialChange(company), [lead])
+})
+
+test('summary uses operating profit in kronor when the margin exceeds turnover', () => {
+    const r = byName(batch1(), 'Exempel Mjukvara')
+    const [current, previous] = r.periods
+    current.income.netSales = { status: 'reported', value: 95, source: current.source }
+    current.ratios.operatingMargin = { status: 'reported', value: -248, source: current.source }
+    current.income.operatingProfit = { status: 'reported', value: -23_700, source: current.source }
+    previous.income.operatingProfit = { status: 'reported', value: 20_000, source: previous.source }
+    const comparison = financialChange(publishCompany(r, undefined, AS_OF)).join(' ')
+    assert.match(comparison, /rörelseresultatet sjönk från 20 tkr till −24 tkr/)
+    assert.doesNotMatch(comparison, /rörelsemarginalen/)
+})
+
+test('summary falls back to the latest figures when periods cannot be compared', () => {
+    for (const mismatch of [{ months: 18 }, { consolidated: true }, { framework: 'IFRS' }, { currency: 'EUR' }, { end: '2023-12-31' }] as const) {
+        const r = byName(batch1(), 'Exempel Mjukvara')
+        Object.assign(r.periods[1], mismatch)
+        const company = publishCompany(r, undefined, AS_OF)
+        assert.deepEqual(financialChange(company), [], JSON.stringify(mismatch))
+        const text = summarize(company).join(' ')
+        assert.match(text, /Räkenskapsåret 2025 var nettoomsättningen/)
+        assert.doesNotMatch(text, /från året innan|jämfört med/)
+    }
 })
 
 test('missing SNI alone does not hide a useful profile; core data, status and freshness still gate indexing', () => {

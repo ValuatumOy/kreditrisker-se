@@ -2,7 +2,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildSite, type IndexRow } from '../src/lib/publish.ts'
+import { buildSite, freshFinancialCompanies, type IndexRow } from '../src/lib/publish.ts'
 import { benchmark, MIN_PEERS } from '../src/lib/peers.ts'
 
 const sni = { code: '62010', label: 'Dataprogrammering', version: 'SNI2025' }
@@ -28,4 +28,15 @@ test('no comparison without enough companies behind the median', () => {
     assert.equal(benchmark(buildSite([], rows, 't').industries[0], rows[0]), null)
     const even = Array.from({ length: MIN_PEERS }, (_, i) => row(i))
     assert.equal(benchmark(buildSite([], even, 't').industries[0], even[0])!.rows[0].median, 5500, 'even count: mean of the two middle values')
+})
+
+test('industry recent statements require current threshold-passing companies and sort by filing date', () => {
+    const rows = [
+        row(1, { per: { start: '2024-01-01', end: '2024-12-31', months: 12, filedAt: '2025-03-01' } }),
+        row(2, { ix: false, syn: true, per: { start: '2025-01-01', end: '2025-12-31', months: 12, filedAt: '2026-02-01' } }),
+        row(3, { fr: 'aging' }),
+        row(4, { q: false }),
+        row(5, { per: { start: '2025-01-01', end: '2025-12-31', months: 12, filedAt: '2026-01-01' } }),
+    ]
+    assert.deepEqual(freshFinancialCompanies(rows).map((r) => r.o), [rows[1].o, rows[4].o, rows[0].o], 'synthetic preview rows remain useful while stale and thin rows are excluded')
 })
