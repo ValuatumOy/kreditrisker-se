@@ -7,36 +7,32 @@ import HomepageCompanies from '../components/HomepageCompanies.astro'
 import Circuit from '../components/Circuit.astro'
 import Val from '../components/Val.astro'
 import Icon from '../components/Icon.astro'
-import { getDemoSite, getSite } from '../lib/store.ts'
+import { getSite } from '../lib/store.ts'
 import { SITE } from '../config/site.ts'
 import { providerJsonLd } from '../lib/seo.ts'
 import { compactSek, percent } from '../lib/format.ts'
-import { FORMULAS, metricsOf, numeric } from '../lib/metrics.ts'
+import { FORMULAS } from '../lib/metrics.ts'
 import { staticReportState } from '../lib/reports/availability.ts'
 import { PRODUCT_NAME, STATE_LABEL } from '../lib/reports/labels.ts'
 import type { Value } from '../lib/contract/types.ts'
+import { formatOrgnr } from '../lib/orgnr.ts'
 import { GUIDES } from '../content/guides.ts'
 import cityImg from '../assets/photos/stockholm-blue-hour.jpg'
 import auroraImg from '../assets/photos/aurora-lake.jpg'
 import laplandImg from '../assets/photos/lapland-aerial.jpg'
 
 const site = getSite()
-const demo = getDemoSite()
-const pick = (prefix: string) => demo.companies.find((c) => c.record.name.startsWith(prefix))!
-const samples = [
-    { key: 'full', tab: 'Fullständig', note: 'Fem bokslut och alla poster. Nyckeltalen räknas med öppna formler.', company: pick('Exempel Mjukvara') },
-    { key: 'sparse', tab: 'Gles', note: 'Exempel på ett förkortat bokslut med ofullständiga uppgifter.', company: pick('Exempel Fastigheter') },
-    { key: 'stale', tab: 'Inaktuell', note: 'Senaste bokslutet avser 2022. Åren därefter visas som luckor.', company: pick('Exempel Metall') },
-]
-const typing = demo.companies.slice(0, 6).map((c) => c.record.name).concat(['002000-1012'])
-
-// Two small satellite cards next to the hero card (same synthetic company).
-const main = pick('Exempel Mjukvara').record
-const p0 = main.periods[0]
-const m0 = metricsOf(p0)
-const salesSpark = [...main.periods].reverse().map((p) => numeric(p.income.netSales) ?? 0)
-const sparkMax = Math.max(...salesSpark)
-const eqPct = (numeric(m0.equityRatio) ?? 0) * 100
+// The two companies analysed in the published comparison guide. Read the
+// directory index so an incremental build can still show both profiles.
+const examples = [
+    { orgnr: '5569089989', tab: 'LMR' },
+    { orgnr: '5592418346', tab: 'Åkerhielm' },
+].flatMap(({ orgnr, tab }) => {
+    const row = site.rows.find((r) => r.o === orgnr)
+    if (!row?.ix || row.syn || !row.per || (!row.sm && !site.byOrgnr.has(orgnr))) return []
+    return [{ row, period: row.per, tab }]
+})
+const typing = examples.flatMap(({ row }) => [row.n, formatOrgnr(row.o)])
 
 const src = { source: 'synthetic', retrievedAt: '2026-09-01' } as const
 const states: { label: string; value: Value; fmt: 'sek' | 'pct'; means: string }[] = [
@@ -80,32 +76,14 @@ const statement =
             </p>
         </div>
 
-        <div class="shell hero__stage">
+        {examples.length > 0 && <div class="shell hero__stage">
             <p class="hero__left reveal" style="--d:2">
-                <span class="hero__mini" aria-hidden="true"><Icon name="doc" /> Så fungerar det</span>
-                Kreditrisker visar <b>upp till fem års bokslut</b> och nyckeltal med öppna formler.{' '}
-                <span class="tone">Uppgifter som inte kan fastställas visas som saknas.</span>
+                Vad skiljer två företag i samma bransch? <a href="/guider/jamfor-tva-markforetag/">Läs jämförelsen av LMR och Åkerhielm</a>.
             </p>
             <div class="hero__card reveal" style="--d:3">
-                <HeroCard samples={samples} />
+                <HeroCard samples={examples} />
             </div>
-            <div class="hero__sats">
-                <div class="sat reveal" style="--d:4">
-                    <p class="sat__head"><span>Nettoomsättning</span><span class="sat__tag">Exempel</span></p>
-                    <p class="sat__v num" data-count={(numeric(p0.income.netSales) ?? 0) / 1e6} data-decimals="1" data-suffix=" Mkr">{compactSek(p0.income.netSales).text}</p>
-                    <svg class="sat__spark" viewBox="0 0 120 40" aria-hidden="true">
-                        {salesSpark.map((v, i) => <rect x={i * 25 + 2} y={40 - (v / sparkMax) * 36} width="16" height={(v / sparkMax) * 36} rx="2" class:list={{ last: i === salesSpark.length - 1 }} />)}
-                    </svg>
-                    <p class="sat__foot">2021–2025 · +9,0 % senaste året</p>
-                </div>
-                <div class="sat reveal" style="--d:5">
-                    <p class="sat__head"><span>Soliditet</span><span class="sat__tag">Exempel</span></p>
-                    <p class="sat__v num" data-count={eqPct} data-decimals="1" data-suffix=" %">{percent(m0.equityRatio).text}</p>
-                    <div class="sat__meter" aria-hidden="true"><i style={`--w:${eqPct}%`}></i></div>
-                    <p class="sat__foot">(Eget kapital + obesk. res.) / (tillgångar − förskott)</p>
-                </div>
-            </div>
-        </div>
+        </div>}
     </section>
 
     <HomepageCompanies rows={site.rows} asOf={SITE.asOf} />
@@ -140,14 +118,12 @@ const statement =
             </div>
             <div class="bento">
                 <article class="tile tile--search reveal" data-spotlight>
-                    <div class="tile__demo dark demo-search" aria-hidden="true">
-                        <div class="ds__bar"><Icon name="search" /><span class="ds__typed">Exempel Bygg</span><span class="ds__caret"></span></div>
+                    {examples.length > 0 && <div class="tile__demo dark demo-search">
+                        <div class="ds__bar"><Icon name="search" /><span>Företagsprofiler</span></div>
                         <ul class="ds__list">
-                            <li><b>Exempel Byggnads i Göteborg AB</b><span class="num">002000-1020 · Göteborg</span></li>
-                            <li><b>Exempel Snickeri & Bygg Umeå AB</b><span class="num">002000-1178 · Umeå</span></li>
-                            <li><b>Exempel Installationsteknik Göteborg AB</b><span class="num">002000-1186 · Göteborg</span></li>
+                            {examples.map(({ row }) => <li><a href={row.p}>{row.n}</a><span class="num">{formatOrgnr(row.o)}</span></li>)}
                         </ul>
-                    </div>
+                    </div>}
                     <h3>Sök på namn eller org.nr</h3>
                     <p>Förslag medan du skriver. Tidigare namn hittas också, och ett felskrivet organisationsnummer fångas av kontrollsiffran.</p>
                 </article>
@@ -372,7 +348,8 @@ const statement =
     .hero__stage {
         position: relative;
         display: grid;
-        grid-template-columns: 1fr minmax(0, 520px) 1fr;
+        grid-template-columns: minmax(0, 30ch) minmax(0, 520px);
+        justify-content: center;
         gap: 28px;
         align-items: end;
         margin-top: clamp(48px, 7vw, 88px);
@@ -397,119 +374,10 @@ const statement =
     .hero__left b {
         font-weight: 500;
     }
-    .hero__mini {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 12px;
-        font-size: 0.72rem;
-        color: var(--ink-3);
-        letter-spacing: 0;
-    }
-    .hero__mini :global(svg) {
-        width: 13px;
-        height: 13px;
-    }
     .hero__card {
         position: relative;
         z-index: 2;
         margin-bottom: -40px;
-    }
-    .hero__sats {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        padding-bottom: 48px;
-    }
-    .sat {
-        padding: 14px;
-        border-radius: 10px;
-        background: var(--night-2);
-        color: var(--ice);
-        box-shadow: 0 24px 50px -30px rgb(15 33 26 / 0.7);
-    }
-    .sat__head {
-        display: flex;
-        justify-content: space-between;
-        gap: 6px;
-        font-size: 0.7rem;
-        color: var(--ice-3);
-    }
-    .sat__tag {
-        padding: 0 5px;
-        border-radius: 2px;
-        border: 1px solid rgb(255 255 255 / 0.16);
-        font-size: 0.62rem;
-        color: var(--gold);
-    }
-    .sat__v {
-        margin-top: 6px;
-        font-size: 1.35rem;
-        font-weight: 400;
-        letter-spacing: -0.03em;
-    }
-    .sat__spark {
-        width: 100%;
-        height: 34px;
-        margin-top: 8px;
-    }
-    .sat__spark rect {
-        fill: rgb(159 212 176 / 0.35);
-        transform-box: fill-box;
-        transform-origin: bottom;
-    }
-    .sat__spark rect.last {
-        fill: var(--glow);
-    }
-    .sat__meter {
-        height: 6px;
-        margin-top: 18px;
-        border-radius: 2px;
-        background: rgb(255 255 255 / 0.1);
-        overflow: hidden;
-    }
-    .sat__meter i {
-        display: block;
-        width: var(--w);
-        height: 100%;
-        background: var(--glow);
-        transform-origin: left;
-    }
-    .sat__foot {
-        margin-top: 10px;
-        font-size: 0.66rem;
-        color: var(--ice-3);
-        line-height: 1.35;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        .sat.in .sat__spark rect {
-            animation: grow 1s var(--ease-out) both;
-        }
-        .sat.in .sat__spark rect:nth-child(2) {
-            animation-delay: 80ms;
-        }
-        .sat.in .sat__spark rect:nth-child(3) {
-            animation-delay: 160ms;
-        }
-        .sat.in .sat__spark rect:nth-child(4) {
-            animation-delay: 240ms;
-        }
-        .sat.in .sat__spark rect:nth-child(5) {
-            animation-delay: 320ms;
-        }
-        .sat.in .sat__meter i {
-            animation: fill 1.4s var(--ease-out) 200ms both;
-        }
-    }
-    @keyframes grow {
-        from {
-            transform: scaleY(0);
-        }
-    }
-    @keyframes fill {
-        from {
-            transform: scaleX(0);
-        }
     }
     @media (max-width: 1100px) {
         .hero__stage {
@@ -521,9 +389,6 @@ const statement =
             padding-bottom: 0;
             text-align: center;
         }
-        .hero__mini {
-            justify-content: center;
-        }
         .hero__stage > * {
             min-width: 0;
         }
@@ -531,10 +396,6 @@ const statement =
             width: 100%;
             max-width: 560px;
             margin-bottom: 0;
-        }
-        .hero__sats {
-            order: 3;
-            width: min(560px, 100%);
         }
     }
 
@@ -732,37 +593,6 @@ const statement =
         height: 17px;
         color: var(--ice-3);
     }
-    .ds__typed {
-        display: inline-block;
-        overflow: hidden;
-        white-space: nowrap;
-        width: 12ch;
-        animation: type 6s steps(12) infinite;
-    }
-    .ds__caret {
-        width: 2px;
-        height: 20px;
-        background: var(--glow);
-        margin-left: -8px;
-        animation: blink 1s steps(1) infinite;
-    }
-    @keyframes type {
-        0% {
-            width: 0;
-        }
-        30%,
-        85% {
-            width: 12ch;
-        }
-        100% {
-            width: 0;
-        }
-    }
-    @keyframes blink {
-        50% {
-            opacity: 0;
-        }
-    }
     .ds__list {
         list-style: none;
         margin: 8px 0 0;
@@ -776,37 +606,10 @@ const statement =
         padding: 7px 10px;
         border-radius: 4px;
         font-size: 0.84rem;
-        opacity: 0;
-        animation: row 6s var(--ease-out) infinite;
-    }
-    .ds__list li:nth-child(1) {
-        background: #e4ede6;
-        animation-delay: 0.2s;
-    }
-    .ds__list li:nth-child(2) {
-        animation-delay: 0.35s;
-    }
-    .ds__list li:nth-child(3) {
-        animation-delay: 0.5s;
     }
     .ds__list span {
         font-size: 0.72rem;
         color: #5d6b64;
-    }
-    @keyframes row {
-        0%,
-        25% {
-            opacity: 0;
-            translate: 0 6px;
-        }
-        35%,
-        85% {
-            opacity: 1;
-            translate: 0 0;
-        }
-        100% {
-            opacity: 0;
-        }
     }
     .demo-bars {
         display: flex;

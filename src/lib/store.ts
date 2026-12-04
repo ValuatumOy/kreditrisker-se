@@ -42,9 +42,3 @@ let cached: Site | undefined
 export function getSite(): Site {
     return (cached ??= process.env.SE_DATA_SOURCE === 'build' ? buildFromFetch() : siteFromRelease(loadRelease()))
 }
-
-/** Synthetic fixtures for demonstrations (home preview, sample reports), whatever the live dataset is. */
-let demo: Site | undefined
-export function getDemoSite(): Site {
-    return (demo ??= siteFromRelease(fixtureRelease()))
-}

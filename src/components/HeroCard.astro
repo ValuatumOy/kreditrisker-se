@@ -1,51 +1,26 @@
 ---
-// Light profile card in the home hero. Renders three synthetic
-// fixtures (full, sparse, stale) with the real formatting and state rules;
-// numbers count up, the chart draws itself, tabs cycle when idle.
-import type { PublishedCompany, Value } from '../lib/contract/types.ts'
-import { compactSek, count, FRESHNESS_TEXT, kommunName, percent, periodLabel, type Display } from '../lib/format.ts'
+import type { Value } from '../lib/contract/types.ts'
+import type { IndexRow } from '../lib/publish.ts'
+import { compactSek, percent, periodLabel } from '../lib/format.ts'
 import { formatOrgnr } from '../lib/orgnr.ts'
-import { metricsOf, numeric } from '../lib/metrics.ts'
 import LineChart from './LineChart.astro'
-import { SITE } from '../config/site.ts'
 
 interface Props {
-    samples: { key: string; tab: string; note: string; company: PublishedCompany }[]
+    samples: { row: IndexRow; period: NonNullable<IndexRow['per']>; tab: string }[]
 }
 const { samples } = Astro.props
-const expectedLastYear = Number(SITE.asOf.slice(0, 4)) - (Number(SITE.asOf.slice(5, 7)) >= 8 ? 1 : 2)
-
-type Cell = { label: string; d: Display; count?: { to: number; decimals: number; suffix: string } }
-const sek = (v: Value): Cell['count'] => {
-    if (v.status !== 'reported') return undefined
-    const a = Math.abs(v.value)
-    if (a >= 1e6) return { to: v.value / 1e6, decimals: 1, suffix: ' Mkr' }
-    if (a >= 1e3) return { to: Math.round(v.value / 1e3), decimals: 0, suffix: ' tkr' }
-    return undefined
-}
-const pct = (v: Value, decimals = 1): Cell['count'] => {
-    const n = numeric(v)
-    return n === undefined ? undefined : { to: n * 100, decimals, suffix: ' %' }
-}
-const cellsFor = (c: PublishedCompany): Cell[] => {
-    const [p] = c.record.periods
-    const m = metricsOf(p)
-    return [
-        { label: 'Nettoomsättning', d: compactSek(p.income.netSales), count: sek(p.income.netSales) },
-        { label: 'Rörelseresultat', d: compactSek(p.income.operatingProfit), count: sek(p.income.operatingProfit) },
-        { label: 'Soliditet', d: percent(m.equityRatio), count: pct(m.equityRatio) },
-        { label: 'Anställda', d: count(p.employees), count: p.employees.status === 'reported' ? { to: p.employees.value, decimals: 0, suffix: '' } : undefined },
-    ]
-}
+const value = (n: number | undefined): Value => n === undefined
+    ? { status: 'missing', reason: 'not_in_source' }
+    : { status: 'derived', formula: 'index', inputs: [], value: n }
 ---
 
 <figure class="hc" data-hero-card>
     <div class="hc__top">
-        <span class="chip">Exempelprofil</span>
-        <div class="hc__tabs" role="tablist" aria-label="Exempeldata">
+        <span class="chip">Företagsprofil</span>
+        <div class="hc__tabs" role="tablist" aria-label="Välj företag">
             {
                 samples.map((s, i) => (
-                    <button role="tab" id={`hc-tab-${s.key}`} aria-controls={`hc-panel-${s.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+                    <button role="tab" id={`hc-tab-${s.row.o}`} aria-controls={`hc-panel-${s.row.o}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
                         {s.tab}
                     </button>
                 ))
@@ -53,53 +28,38 @@ const cellsFor = (c: PublishedCompany): Cell[] => {
         </div>
     </div>
     {
-        samples.map((s, i) => {
-            const r = s.company.record
-            const f = FRESHNESS_TEXT[s.company.freshness]
-            const series = [...r.periods].reverse().slice(-5).map((p) => ({ label: periodLabel(p), value: p.income.netSales }))
-            if (s.company.freshness === 'stale') for (let y = Number(r.periods[0].end.slice(0, 4)) + 1; y <= expectedLastYear && series.length < 6; y++) series.push({ label: String(y), value: { status: 'missing', reason: 'not_filed' } })
+        samples.map(({ row, period }, i) => {
+            const year = periodLabel(period)
+            const cells = [
+                ['Nettoomsättning', compactSek(value(row.ns)).text],
+                ['Rörelsemarginal', percent(value(row.om)).text],
+                ['Soliditet', percent(value(row.er)).text],
+                ['Anställda', row.emp?.toLocaleString('sv-SE') ?? 'saknas'],
+            ]
             return (
-                <section class="hc__panel" role="tabpanel" id={`hc-panel-${s.key}`} aria-labelledby={`hc-tab-${s.key}`} hidden={i !== 0}>
+                <section class="hc__panel" role="tabpanel" id={`hc-panel-${row.o}`} aria-labelledby={`hc-tab-${row.o}`} hidden={i !== 0}>
                     <div class="hc__id">
                         <div class="hc__who">
-                            <p class="hc__name">{r.name}</p>
-                            <p class="hc__meta num">
-                                {formatOrgnr(r.orgnr)} · {r.municipality && kommunName(r.municipality.name)}
-                            </p>
+                            <p class="hc__name"><a href={row.p}>{row.n}</a></p>
+                            <p class="hc__meta num">{formatOrgnr(row.o)}{row.k && ` · ${row.k.name}`}</p>
                         </div>
-                        <span class:list={['tag', s.company.freshness === 'current' ? 'tag--ok' : 'tag--warn']}>
-                            {f.label} {periodLabel(r.periods[0])}
-                        </span>
+                        <span class="tag">Bokslut {year}</span>
                     </div>
                     <dl class="hc__kf">
-                        {cellsFor(s.company).map((c) => (
-                            <div>
-                                <dt>{c.label}</dt>
-                                <dd
-                                    class:list={['num', `val--${c.d.state}`]}
-                                    title={c.d.note}
-                                    data-count={c.count?.to}
-                                    data-decimals={c.count?.decimals}
-                                    data-suffix={c.count?.suffix}
-                                >
-                                    {c.d.text}
-                                </dd>
-                            </div>
-                        ))}
+                        {cells.map(([label, text]) => <div><dt>{label}</dt><dd class="num">{text}</dd></div>)}
                     </dl>
-                    <div class="hc__chart">
-                        <div class="hc__charthead">
-                            <span>Nettoomsättning</span>
-                            <span class="num">{series[0].label}–{series.at(-1)!.label}</span>
-                        </div>
-                        <LineChart title={`Nettoomsättning, ${r.name}`} points={series} height={140} />
-                    </div>
-                    <p class="hc__note">{s.note}</p>
+                    {row.rg !== undefined && row.nsp !== undefined && row.ns !== undefined && <div class="hc__chart">
+                        <div class="hc__charthead">Nettoomsättning</div>
+                        <LineChart title={`Nettoomsättning, ${row.n}`} height={140} points={[
+                            { label: 'Föregående år', value: value(row.nsp) },
+                            { label: year, value: value(row.ns) },
+                        ]} />
+                    </div>}
+                    <p class="hc__note"><a href={row.p + '#bokslut'}>Se hela bokslutet för {row.n}</a></p>
                 </section>
             )
         })
     }
-    <figcaption class="visually-hidden">Syntetiska testdata. Företagen finns inte.</figcaption>
 </figure>
 
 <script>
@@ -135,7 +95,7 @@ const cellsFor = (c: PublishedCompany): Cell[] => {
             stop()
             show((current + (k === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true)
         })
-        if (!reduce) {
+        if (!reduce && tabs.length > 1) {
             auto = window.setInterval(() => show((current + 1) % tabs.length), 7000)
             root.addEventListener('focusin', stop, { once: true })
         }
