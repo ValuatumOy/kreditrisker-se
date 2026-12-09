@@ -42,9 +42,7 @@ const p = SITE.provider
                         <h3><a href={person.linkedin}>{person.name}</a></h3>
                         <p>{person.title}</p>
                     </div>
-                    {'photo' in person
-                        ? <img src={person.photo.src} alt="" width="80" height="80" loading="lazy" />
-                        : <span class="team__initials" aria-hidden="true">{person.initials}</span>}
+                    <img src={person.photo.src} alt="" width="80" height="80" loading="lazy" />
                 </li>
             ))}
         </ul>
@@ -102,15 +100,5 @@ const p = SITE.provider
         flex-shrink: 0;
         border-radius: 8px;
         object-fit: cover;
-    }
-    .team__initials {
-        display: inline-grid;
-        flex: 0 0 80px;
-        place-items: center;
-        height: 80px;
-        border-radius: 50%;
-        background: #dfebe2;
-        color: #123d2e;
-        font-weight: 600;
     }
 </style>

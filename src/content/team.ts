@@ -6,14 +6,14 @@ export const TEAM = {
         name: 'Esa Mäkeläinen',
         title: 'CEO & Founder',
         linkedin: 'https://fi.linkedin.com/in/esamake',
-        initials: 'EM',
+        photo: { src: '/team/esa-makelainen.jpg' },
     },
     markus: {
         id: 'markus-paivarinta',
         name: 'Markus Päivärinta',
         title: 'Head of Business Operations',
         linkedin: 'https://fi.linkedin.com/in/markus-paivarinta',
-        initials: 'MP',
+        photo: { src: '/team/markus-paivarinta.jpg' },
     },
     lauri: {
         id: 'lauri-hynonen',
@@ -31,6 +31,6 @@ export const TEAM = {
         name: 'Niklas Mäki',
         title: 'Vice President & CTO',
         linkedin: 'https://fi.linkedin.com/in/niklas-m%C3%A4ki-03bb41168',
-        initials: 'NM',
+        photo: { src: '/team/niklas-maki.jpg' },
     },
 } as const
