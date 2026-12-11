@@ -256,8 +256,13 @@ test('Jenkins deploy withdraws first, checkpoints before targets, and publishes 
             if [ "$1 $2" = 'cloudfront create-invalidation' ]; then printf 'test-invalidation\\n'; fi
             return 0
         }
+        node() {
+            printf 'node %s\\n' "$*" >> "$JOURNAL"
+            if [ -n "$FAIL_PATTERN" ] && [[ "$*" == *"$FAIL_PATTERN"* ]]; then return 77; fi
+            return 0
+        }
     `
-    for (const fail of ['', '--recursive dist', 's3 cp dist/sitemap-index.xml']) {
+    for (const fail of ['', '--recursive dist', 'publish-company-redirects.ts', 's3 cp dist/sitemap-index.xml']) {
         const c = candidate()
         try {
             assert.equal(c.run().status, 0)
@@ -274,12 +279,15 @@ test('Jenkins deploy withdraws first, checkpoints before targets, and publishes 
             assert.ok(locate('s3 sync data/build/sitemap-withdrawal/') < locate('s3 cp data/build/index-checkpoint.jsonl'))
             assert.ok(locate('s3 cp data/build/index-checkpoint.jsonl') < locate('s3 cp --recursive dist'))
             assert.match(commands[locate('s3 cp --recursive dist')], /--exclude sitemap-\*\.xml/)
+            assert.ok(commands[locate('s3 cp --recursive dist')].includes('--exclude foretag/??????????/index.html'))
             const saved = readJsonl<IndexRow>(state)
             assert.deepEqual(saved.filter((r) => r.sm).map((r) => r.o), fail ? [c.untouched.o] : [c.row.o, c.untouched.o])
-            if (fail === '--recursive dist') {
+            if (fail === '--recursive dist' || fail === 'publish-company-redirects.ts') {
                 assert.equal(locate('s3 sync dist/'), -1, 'upload failure cannot publish final sitemaps')
             } else {
                 assert.ok(locate('cloudfront wait invalidation-completed') < locate('s3 cp --recursive dist'))
+                assert.ok(locate('s3 cp --recursive dist') < locate('node scripts/publish-company-redirects.ts'))
+                assert.ok(locate('node scripts/publish-company-redirects.ts') < locate('s3 sync dist/branscher/'))
                 assert.ok(locate('s3 sync dist/branscher/') < locate('s3 sync dist/ s3://test-bucket/ --delete --exclude * --include sitemap-companies-*.xml'))
                 assert.ok(locate(`s3 rm --recursive s3://test-bucket/foretag/${c.removed.o}/`) < locate('s3 cp dist/sitemap-index.xml'))
                 assert.ok(locate('s3 sync dist/ s3://test-bucket/ --delete --exclude * --include sitemap-companies-*.xml') < locate('s3 cp dist/sitemap-index.xml'))

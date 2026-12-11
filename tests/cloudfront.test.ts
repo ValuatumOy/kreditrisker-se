@@ -2,11 +2,45 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { siteRequestCode } from '../aws-infra/lib/functions.ts'
+import { siteRequestCode, siteResponseCode } from '../aws-infra/lib/functions.ts'
 
 const load = (code: string) => new Function(`${code}; return handler`)() as (e: unknown) => any
 const req = (uri: string, query: Record<string, string> = {}, host = 'www.kreditrisker.se') => ({
     request: { uri, headers: { host: { value: host } }, querystring: Object.fromEntries(Object.entries(query).map(([k, v]) => [k, { value: v }])) },
+})
+
+test('company number redirects once to the same company profile after the origin response', () => {
+    const request = load(siteRequestCode('kreditrisker.se'))
+    const response = load(siteResponseCode())
+    const canonical = '/foretag/5569089989/lmr-entreprenad-ab/'
+    for (const uri of ['/foretag/5569089989', '/foretag/5569089989/', '/foretag/5569089989/index.html']) {
+        const incoming = req(uri, { utm_source: 'two%20words' })
+        const rewritten = request(incoming)
+        assert.equal(rewritten.uri, '/foretag/5569089989/index.html')
+        const result = response({
+            request: rewritten,
+            response: { statusCode: 200, headers: { 'x-amz-website-redirect-location': { value: canonical } } },
+        })
+        assert.equal(result.statusCode, 301)
+        assert.equal(result.headers.location.value, canonical + '?utm_source=two%20words')
+    }
+})
+
+test('legacy aliases, invalid redirect metadata and other pages keep their origin response', () => {
+    const response = load(siteResponseCode())
+    const alias = '/foretag/5569089989/index.html'
+    const canonical = '/foretag/5569089989/lmr-entreprenad-ab/'
+    for (const { uri, statusCode, target } of [
+        { uri: alias, statusCode: 200 },
+        { uri: alias, statusCode: 200, target: '/foretag/5594446980/eventpartner-global-ab/' },
+        { uri: alias, statusCode: 200, target: '//example.com/' },
+        { uri: alias, statusCode: 200, target: '/foretag/5569089989/../' },
+        { uri: alias, statusCode: 404, target: canonical },
+        { uri: canonical + 'index.html', statusCode: 200, target: canonical },
+    ]) {
+        const origin = { statusCode, headers: target ? { 'x-amz-website-redirect-location': { value: target } } : {} }
+        assert.equal(response({ ...req(uri), response: structuredClone(origin) }).statusCode, statusCode)
+    }
 })
 
 test('site request: index rewrite, trailing slash, apex redirect', () => {

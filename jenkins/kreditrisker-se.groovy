@@ -203,7 +203,8 @@ The fields below are already set for a production run; leave them as they are.''
                     invalidate_and_wait '/sitemap-*'
                     # A failed deployment must leave a safe state for the next incremental run.
                     aws s3 cp data/build/index-checkpoint.jsonl "$STATE_URI" --only-show-errors
-                    aws s3 cp --recursive dist "s3://$BUILD_BUCKET" --exclude 'sitemap-*.xml' --exclude 'rapportunderlag/*' --only-show-errors
+                    aws s3 cp --recursive dist "s3://$BUILD_BUCKET" --exclude 'sitemap-*.xml' --exclude 'rapportunderlag/*' --exclude 'foretag/??????????/index.html' --only-show-errors
+                    node scripts/publish-company-redirects.ts
                     # These directories are rebuilt in full on every run. Remove obsolete
                     # list pages, but never sync-delete incremental company pages or assets.
                     for prefix in branscher kommuner konkurser rapportunderlag; do

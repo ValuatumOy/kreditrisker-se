@@ -43,6 +43,8 @@ test('opening production removes only the normal site noindex header', () => {
     const distribution = Object.values(template.findResources('AWS::CloudFront::Distribution'))[0] as any
     const behavior = distribution.Properties.DistributionConfig
     assert.deepEqual(behavior.DefaultCacheBehavior.ResponseHeadersPolicyId, { Ref: normal.id })
+    assert.deepEqual(behavior.DefaultCacheBehavior.FunctionAssociations.map((fn: { EventType: string }) => fn.EventType), ['viewer-request', 'viewer-response'])
     for (const route of ['/api/search', '/api/*']) assert.deepEqual(behavior.CacheBehaviors.find((b: any) => b.PathPattern === route).ResponseHeadersPolicyId, { Ref: api.id })
     assert.deepEqual(behavior.CacheBehaviors.find((b: any) => b.PathPattern === '/analytics-frame/*').ResponseHeadersPolicyId, { Ref: frame.id })
+    assert.ok(behavior.CacheBehaviors.every((b: any) => !b.FunctionAssociations?.some((fn: { EventType: string }) => fn.EventType === 'viewer-response')))
 })

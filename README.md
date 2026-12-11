@@ -83,8 +83,8 @@ Routes (Swedish):
 
 The production Jenkins template fetches from Bitbucket. It uses a separate S3 bucket and CloudFront distribution; see [docs/AWS-SETUP.md](docs/AWS-SETUP.md) for the remaining configuration.
 
-- Build with `npm ci && npm test && npm run build`, then sync `dist/`.
-- Use `dist/redirects.json` to generate CloudFront Function 301s.
+- Build locally with `npm ci && npm test && npm run build`. Use the Jenkins publish job to attach the company-number redirect metadata.
+- The CloudFront site stack returns a 301 for each company-number URL once a batch publishes its redirect metadata.
 - Keep the staging distribution behind `SE_PREVIEW=1`.
 
 ## Launch

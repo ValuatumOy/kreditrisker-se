@@ -12,7 +12,7 @@ import * as route53 from 'aws-cdk-lib/aws-route53'
 import * as targets from 'aws-cdk-lib/aws-route53-targets'
 import * as s3 from 'aws-cdk-lib/aws-s3'
 import { Construct } from 'constructs'
-import { siteRequestCode } from './functions'
+import { siteRequestCode, siteResponseCode } from './functions'
 
 /** Tag of the search image that Jenkins pushes every night (search/Dockerfile, scripts/search-db.ts). */
 export const SEARCH_IMAGE_TAG = 'latest'
@@ -75,6 +75,11 @@ export class SiteStack extends cdk.Stack {
             runtime: cloudfront.FunctionRuntime.JS_2_0,
             code: cloudfront.FunctionCode.fromInline(siteRequestCode(props.domain)),
             comment: 'apex -> www, /path/ -> /path/index.html, /path -> /path/',
+        })
+        const companyRedirectFunction = new cloudfront.Function(this, 'CompanyRedirect', {
+            runtime: cloudfront.FunctionRuntime.JS_2_0,
+            code: cloudfront.FunctionCode.fromInline(siteResponseCode()),
+            comment: '301 from a company number to its canonical profile',
         })
 
         const headers = new cloudfront.ResponseHeadersPolicy(this, 'Headers', {
@@ -176,7 +181,10 @@ export class SiteStack extends cdk.Stack {
                 viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
                 compress: true,
-                functionAssociations: [{ eventType: cloudfront.FunctionEventType.VIEWER_REQUEST, function: siteFunction }],
+                functionAssociations: [
+                    { eventType: cloudfront.FunctionEventType.VIEWER_REQUEST, function: siteFunction },
+                    { eventType: cloudfront.FunctionEventType.VIEWER_RESPONSE, function: companyRedirectFunction },
+                ],
                 responseHeadersPolicy: headers,
             },
             additionalBehaviors,
