@@ -60,7 +60,7 @@ const related = relatedCompanies(site, c)
 const peers = industryHub ? benchmark(industryHub, toRow(c)) : null
 const summary = summarize(c)
 const pilotCopy = INDEXING_PILOT_ORGNRS.has(r.orgnr) ? companyPilotCopy(c, site.rows) : null
-const pilotRemainder = pilotCopy ? summary.slice(1).filter((text) => text !== pilotCopy.lead) : summary.slice(1)
+const pilotRemainder = summary.slice(1).filter((text) => !pilotCopy?.lead.startsWith(text))
 const fresh = FRESHNESS_TEXT[c.freshness]
 const statusTone = r.status.code === 'active' ? 'tag--ok' : r.status.code === 'unknown' ? '' : 'tag--alert'
 const crumbs = [

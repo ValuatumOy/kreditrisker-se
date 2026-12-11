@@ -1,6 +1,6 @@
 import type { PublishedCompany } from './contract/types.ts'
 import type { IndexRow } from './publish.ts'
-import { compactSek, periodLabel } from './format.ts'
+import { compactSek, date, periodLabel } from './format.ts'
 import { financialChange, summarize } from './summary.ts'
 import { numeric } from './metrics.ts'
 import { MIN_PEERS, sortedMedian } from './peers.ts'
@@ -19,8 +19,19 @@ export function companyPilotCopy(company: PublishedCompany, rows: IndexRow[]): {
     const figure = sales !== undefined
         ? `nettoomsättningen var ${compactSek(period.income.netSales).text}`
         : profit !== undefined ? `rörelseresultatet var ${compactSek(period.income.operatingProfit).text}` : undefined
-    const lead = changes[0] ?? summaryPeriod ?? (figure ? `Räkenskapsåret ${periodLabel(period)} var ${figure}.` : undefined)
-    if (!lead) return null
+    const latestSummary = summaryPeriod ?? (figure ? `Räkenskapsåret ${periodLabel(period)} var ${figure}.` : undefined)
+    if (!latestSummary) return null
+
+    const past = changes.length || !(sales && Number.isFinite(sales) && sales > 0) ? undefined
+        : r.periods.slice(1).find((candidate) => {
+            const pastSales = numeric(candidate.income.netSales)
+            return candidate.months === 12 && candidate.end < period.start && candidate.currency === period.currency
+                && candidate.consolidated === period.consolidated && candidate.framework === period.framework
+                && pastSales !== undefined && Number.isFinite(pastSales) && pastSales > 0
+        })
+    const lead = changes[0] ?? (past
+        ? `${latestSummary} Under de tolv månaderna fram till ${date(past.end)} var nettoomsättningen ${compactSek(past.income.netSales).text}.`
+        : latestSummary)
 
     const mainSni = r.sni[0]
     if (!mainSni || sales === undefined || !Number.isFinite(sales) || sales <= 0) return { lead }
