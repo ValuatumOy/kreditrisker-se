@@ -37,3 +37,18 @@ test('neighbours are the nearest in size, and small hubs still fill the list', (
     const alone = row(900, { s: undefined, k: undefined })
     assert.deepEqual(relatedCompanies(buildSite([], [alone], 't'), page(alone)), [])
 })
+
+test('direct peers require a fresh indexable profile and partial builds use the full directory index', () => {
+    const target = row(10, { k: { code: '0180', name: 'Stockholm' } })
+    const industryPeer = row(11, { k: { code: '1480', name: 'Göteborg' } })
+    const geoFallback = row(12, { s: undefined, k: { code: '0180', name: 'Stockholm' } })
+    const notIndexable = row(13, { ix: false })
+    const stale = row(14, { fr: 'stale' })
+    const synthetic = row(15, { syn: true })
+    const rows = [target, industryPeer, geoFallback, notIndexable, stale, synthetic]
+    // Mirrors an API batch: only target has HTML being regenerated; all index
+    // rows remain available to compute its direct links.
+    const site = buildSite([page(target)], rows, 'api-batch')
+    const links = relatedCompanies(site, page(target), 8)
+    assert.deepEqual(links.map((x) => x.o), [industryPeer.o, geoFallback.o])
+})

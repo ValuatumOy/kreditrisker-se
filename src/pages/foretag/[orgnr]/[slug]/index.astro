@@ -254,19 +254,21 @@ const desc = summary.slice(0, 2).join(' ')
                         </p>
                     </section>
 
-                    {related.length > 0 && (
+                    {(related.length > 0 || industryHub || kommunHub) && (
                         <section class="co__sec" aria-labelledby="liknande">
-                            <h2 id="liknande">Liknande företag</h2>
-                            <ul class="co__related">
-                                {related.map((x) => (
-                                    <li>
-                                        <a href={x.p}>{x.n}</a>
-                                        <span class="small muted">
-                                            {[x.k?.name, x.s?.label].filter(Boolean).join(' · ')}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <h2 id="liknande">{related.length > 0 ? 'Företag i samma bransch eller kommun' : 'Fler företag'}</h2>
+                            {related.length > 0 && (
+                                <ul class="co__related">
+                                    {related.map((x) => (
+                                        <li>
+                                            <a href={x.p}>{x.n}</a>
+                                            <span class="small muted">
+                                                {[x.k?.name, x.s?.label].filter(Boolean).join(' · ')}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             <p class="small">
                                 {industryHub && <a href={`/branscher/${industryHub.slug}/`}>Fler inom {industryHub.name.toLowerCase()}</a>}
                                 {industryHub && kommunHub && ' · '}

@@ -261,7 +261,9 @@ function neighbours(hub: Hub | undefined, orgnr: string, n: number, seen: Set<st
     let cache = peerCache.get(hub)
     if (!cache) {
         const place = new Map(hub.companies.map((x, i) => [x.o, i]))
-        const peers = hub.companies.filter((x) => x.q)
+        // Direct profile links should lead to profiles that are currently
+        // indexable. Hub membership alone also includes aging and noindex rows.
+        const peers = hub.companies.filter((x) => x.q && x.ix && x.fr === 'current' && !x.syn && Boolean(x.p))
         peerCache.set(hub, (cache = { peers, at: peers.map((x) => place.get(x.o)!), place }))
     }
     const { peers, at } = cache
