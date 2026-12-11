@@ -20,6 +20,10 @@ test('company content revision ignores import bookkeeping but changes with finan
     reimported.record.periods[0].source.retrievedAt = '2026-12-01'
     assert.equal(companyContentRevision(reimported), revision)
 
+    const pilot = 'Nettoomsättningen ökade. Medianen i branschen var 2 Mkr.'
+    assert.notEqual(companyContentRevision(company, pilot), revision)
+    assert.equal(companyContentRevision(company, pilot), companyContentRevision(reimported, pilot))
+
     const changed = structuredClone(company)
     const income = changed.record.periods[0].income
     const netSales = income.netSales

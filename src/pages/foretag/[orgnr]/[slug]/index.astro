@@ -23,6 +23,8 @@ import { date, FRESHNESS_TEXT, kommunName, LEGAL_FORM_TEXT, periodLabel, SOURCE_
 import { staticReportState } from '../../../../lib/reports/availability.ts'
 import { summarize } from '../../../../lib/summary.ts'
 import { companyJsonLd, companyTitle, crumbsJsonLd } from '../../../../lib/seo.ts'
+import { INDEXING_PILOT_ORGNRS } from '../../../../config/company-pilot.ts'
+import { companyPilotCopy } from '../../../../lib/company-pilot-copy.ts'
 
 export function getStaticPaths() {
     const site = getSite()
@@ -57,6 +59,8 @@ const kommunHub = r.municipality && site.municipalities.find((h) => h.code === r
 const related = relatedCompanies(site, c)
 const peers = industryHub ? benchmark(industryHub, toRow(c)) : null
 const summary = summarize(c)
+const pilotCopy = INDEXING_PILOT_ORGNRS.has(r.orgnr) ? companyPilotCopy(c, site.rows) : null
+const pilotRemainder = pilotCopy ? summary.slice(1).filter((text) => text !== pilotCopy.lead) : summary.slice(1)
 const fresh = FRESHNESS_TEXT[c.freshness]
 const statusTone = r.status.code === 'active' ? 'tag--ok' : r.status.code === 'unknown' ? '' : 'tag--alert'
 const crumbs = [
@@ -144,8 +148,15 @@ const desc = summary.slice(0, 2).join(' ')
                 <div class="co__lead">
                     <section class="fig co__summary" aria-labelledby="sammanfattning">
                         <h2 id="sammanfattning" class="co__summaryh">Sammanfattning</h2>
-                        <p>{summary[0]}</p>
-                        {latest && summary.length > 1 && <p>{summary.slice(1).join(' ')}</p>}
+                        {pilotCopy ? <>
+                            <p>{pilotCopy.lead}</p>
+                            {pilotCopy.comparison && <p>{pilotCopy.comparison}</p>}
+                            <p>{summary[0]}</p>
+                            {latest && pilotRemainder.length > 0 && <p>{pilotRemainder.join(' ')}</p>}
+                        </> : <>
+                            <p>{summary[0]}</p>
+                            {latest && summary.length > 1 && <p>{summary.slice(1).join(' ')}</p>}
+                        </>}
                         {latest && <a class="co__summary-link small" href="#bokslut">Se siffrorna i bokslutet</a>}
                     </section>
 

@@ -12,11 +12,12 @@ function visibleContent(value: unknown): unknown {
 }
 
 /** Hashes source content while ignoring import and retrieval bookkeeping. */
-export function companyContentRevision(company: PublishedCompany): string {
+export function companyContentRevision(company: PublishedCompany, pilotSummary?: string): string {
     return createHash('sha256').update(JSON.stringify({
         record: visibleContent(company.record),
         summary: summarize(company),
         financialChange: financialChange(company),
+        pilotSummary,
         freshness: company.freshness,
         quality: company.quality,
     })).digest('hex')

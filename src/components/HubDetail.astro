@@ -9,7 +9,8 @@ import { bankruptcyRows, bankruptcyHubPath } from '../lib/bankruptcy.ts'
 import { SITE } from '../config/site.ts'
 import { freshFinancialCompanies, MIN_HUB_COMPANIES, type Hub, type Site } from '../lib/publish.ts'
 import { date, kommunName } from '../lib/format.ts'
-import { localIndustryGroups } from '../lib/localIndustry.ts'
+import { eligiblePilotRows, localIndustryGroups } from '../lib/localIndustry.ts'
+import { INDEXING_PILOT_ORGNRS } from '../config/company-pilot.ts'
 
 interface Props {
     hub: Hub
@@ -30,8 +31,12 @@ const listed = pageRows(hub.companies, page, HUB_PAGE_SIZE)
 const canonicalBase = `${base}${hub.slug}/`
 const pageIndexable = hub.indexable && (page === 1 || listed.filter((c) => c.ix).length >= MIN_HUB_COMPANIES)
 const bankruptcies = bankruptcyRows(hub.companies, SITE.asOf)
-const freshCompanies = isIndustry && page === 1 ? freshFinancialCompanies(hub.companies) : []
-const localIndustries = !isIndustry && page === 1 ? localIndustryGroups(hub.companies) : []
+const pilotCompanies = page === 1 ? eligiblePilotRows(hub.companies, INDEXING_PILOT_ORGNRS) : []
+const pilotOrgNrs = new Set(pilotCompanies.map((c) => c.o))
+const freshCompanies = isIndustry && page === 1
+    ? [...pilotCompanies, ...freshFinancialCompanies(hub.companies.filter((c) => !pilotOrgNrs.has(c.o)), Math.min(5, Math.max(0, 10 - pilotCompanies.length)))].slice(0, 10)
+    : []
+const localIndustries = !isIndustry && page === 1 ? localIndustryGroups(hub.companies, pilotOrgNrs) : []
 if (page === 1) {
     const kommunHubs = new Map(site.municipalities.map((h) => [h.code, h]))
     const industryHubs = new Map(site.industries.map((h) => [h.code, h]))
@@ -61,7 +66,7 @@ const crossList = [...cross.values()].sort((a, b) => b.n - a.n)
     <div class="hd">
         {page === 1 && <HubStats companies={hub.companies} no="Tabell 1" title={isIndustry ? 'Branschen i siffror' : 'Kommunens företag i siffror'} />}
         {freshCompanies.length > 0 && <section class="hd__fresh">
-            <h2 id="senaste-boksluten">Senaste boksluten</h2>
+            <h2 id="senaste-boksluten">{pilotCompanies.length ? 'Företag med färska bokslut' : 'Senaste boksluten'}</h2>
             <ul>
                 {freshCompanies.map((c) => <li><a href={c.p}>{c.n}</a><time datetime={c.per!.filedAt ?? c.per!.end}>{c.per!.filedAt ? `Inlämnat ${date(c.per!.filedAt)}` : `Bokslutsdag ${date(c.per!.end)}`}</time></li>)}
             </ul>
