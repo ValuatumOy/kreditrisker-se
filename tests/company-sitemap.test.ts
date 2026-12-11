@@ -253,6 +253,9 @@ test('Jenkins deploy withdraws first, checkpoints before targets, and publishes 
             printf '%s\\n' "$*" >> "$JOURNAL"
             if [ -n "$FAIL_PATTERN" ] && [[ "$*" == *"$FAIL_PATTERN"* ]]; then return 77; fi
             if [ "$1 $2" = 's3 cp' ] && [ "$4" = "$STATE_URI" ]; then cp "$3" "$STATE_LOCAL"; fi
+            if [ "$1 $2" = 's3api list-objects-v2' ]; then
+                printf '%s\\n' 'sitemap-companies-1.xml' 'sitemap-companies-99.xml' 'sitemap-companies-other.xml' 'sitemap-companies-98.xml/data'
+            fi
             if [ "$1 $2" = 'cloudfront create-invalidation' ]; then printf 'test-invalidation\\n'; fi
             return 0
         }
@@ -276,21 +279,26 @@ test('Jenkins deploy withdraws first, checkpoints before targets, and publishes 
             assert.equal(result.status, fail ? 77 : 0, result.stdout + result.stderr)
             const commands = fs.readFileSync(journal, 'utf8').trim().split('\n')
             const locate = (match: string) => commands.findIndex((line) => line.includes(match))
-            assert.ok(locate('s3 sync data/build/sitemap-withdrawal/') < locate('s3 cp data/build/index-checkpoint.jsonl'))
+            assert.ok(locate('s3 cp data/build/sitemap-withdrawal/ s3://test-bucket/ --recursive') < locate('s3 cp data/build/index-checkpoint.jsonl'))
             assert.ok(locate('s3 cp data/build/index-checkpoint.jsonl') < locate('s3 cp --recursive dist'))
+            assert.ok(locate('s3api list-objects-v2 --bucket test-bucket --prefix sitemap-companies-') >= 0)
+            assert.ok(locate('s3 rm s3://test-bucket/sitemap-companies-99.xml') >= 0)
+            for (const key of ['1.xml', 'other.xml', '98.xml/data']) {
+                assert.equal(locate('s3 rm s3://test-bucket/sitemap-companies-' + key), -1)
+            }
             assert.match(commands[locate('s3 cp --recursive dist')], /--exclude sitemap-\*\.xml/)
             assert.ok(commands[locate('s3 cp --recursive dist')].includes('--exclude foretag/??????????/index.html'))
             const saved = readJsonl<IndexRow>(state)
             assert.deepEqual(saved.filter((r) => r.sm).map((r) => r.o), fail ? [c.untouched.o] : [c.row.o, c.untouched.o])
             if (fail === '--recursive dist' || fail === 'publish-company-redirects.ts') {
-                assert.equal(locate('s3 sync dist/'), -1, 'upload failure cannot publish final sitemaps')
+                assert.equal(locate('s3 cp dist/ s3://test-bucket/ --recursive'), -1, 'upload failure cannot publish final sitemaps')
             } else {
                 assert.ok(locate('cloudfront wait invalidation-completed') < locate('s3 cp --recursive dist'))
                 assert.ok(locate('s3 cp --recursive dist') < locate('node scripts/publish-company-redirects.ts'))
                 assert.ok(locate('node scripts/publish-company-redirects.ts') < locate('s3 sync dist/branscher/'))
-                assert.ok(locate('s3 sync dist/branscher/') < locate('s3 sync dist/ s3://test-bucket/ --delete --exclude * --include sitemap-companies-*.xml'))
+                assert.ok(locate('s3 sync dist/branscher/') < locate('s3 cp dist/ s3://test-bucket/ --recursive --exclude * --include sitemap-companies-*.xml'))
                 assert.ok(locate(`s3 rm --recursive s3://test-bucket/foretag/${c.removed.o}/`) < locate('s3 cp dist/sitemap-index.xml'))
-                assert.ok(locate('s3 sync dist/ s3://test-bucket/ --delete --exclude * --include sitemap-companies-*.xml') < locate('s3 cp dist/sitemap-index.xml'))
+                assert.ok(locate('s3 cp dist/ s3://test-bucket/ --recursive --exclude * --include sitemap-companies-*.xml') < locate('s3 cp dist/sitemap-index.xml'))
                 const indexUpload = locate('s3 cp dist/sitemap-index.xml')
                 const stateUpload = locate('s3 cp data/build/index.jsonl')
                 assert.ok(fail ? stateUpload === -1 : indexUpload < stateUpload)

@@ -189,9 +189,16 @@ The fields below are already set for a production run; leave them as they are.''
                         exit 1
                     fi
                     publish_company_sitemaps() {
-                        # Remove obsolete shards too: a crawler may still know their URLs.
-                        aws s3 sync "$1/" "s3://$BUILD_BUCKET/" --delete --exclude '*' --include 'sitemap-companies-*.xml' --only-show-errors
-                        aws s3 cp "$1/sitemap-index.xml" "s3://$BUILD_BUCKET/sitemap-index.xml" --only-show-errors
+                        local source="$1" key remote_shards
+                        # A withdrawal and a final shard can have the same size but different URLs.
+                        aws s3 cp "$source/" "s3://$BUILD_BUCKET/" --recursive --exclude '*' --include 'sitemap-companies-*.xml' --only-show-errors
+                        remote_shards=$(aws s3api list-objects-v2 --bucket "$BUILD_BUCKET" --prefix sitemap-companies- --query 'Contents[].{Key:Key}' --output text)
+                        while IFS= read -r key; do
+                            if [[ "$key" =~ ^sitemap-companies-[0-9]+[.]xml$ && ! -f "$source/$key" ]]; then
+                                aws s3 rm "s3://$BUILD_BUCKET/$key" --only-show-errors
+                            fi
+                        done <<< "$remote_shards"
+                        aws s3 cp "$source/sitemap-index.xml" "s3://$BUILD_BUCKET/sitemap-index.xml" --only-show-errors
                     }
                     invalidate_and_wait() {
                         local id
