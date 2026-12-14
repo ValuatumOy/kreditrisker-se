@@ -5,6 +5,7 @@ import path from 'node:path'
 import { SITE } from '../src/config/site.ts'
 import { INDEXING_PILOT_ORGNRS } from '../src/config/company-pilot.ts'
 import { companyPilotCopy } from '../src/lib/company-pilot-copy.ts'
+import { companyMarginPilotCopy } from '../src/lib/company-margin-pilot.ts'
 import type { PublishedCompany } from '../src/lib/contract/types.ts'
 import { distinctCompanyRows, verifyCompanyHtml } from '../src/lib/company-sitemap.ts'
 import { readJsonl, writeJsonl } from '../src/lib/jsonl.ts'
@@ -40,7 +41,8 @@ for (const page of pages) {
     if (!revisions.has(row.o)) throw new Error(`Rendered company is outside selected batch: ${row.o}`)
     row.rv = revisions.get(row.o)!
     const copy = INDEXING_PILOT_ORGNRS.has(row.o) ? companyPilotCopy(page, rows) : null
-    const pilotSummary = copy ? [copy.lead, copy.comparison].filter(Boolean).join(' ') : undefined
+    const margin = companyMarginPilotCopy(row, rows, SITE.asOf)
+    const pilotSummary = [copy?.lead, copy?.comparison, margin].filter(Boolean).join(' ') || undefined
     const revision = companyContentRevision(page, pilotSummary)
     const old = oldById.get(row.o)
     const fallbackDate = old?.lm ?? old?.per?.filedAt ?? old?.im ?? row.per?.filedAt ?? row.im

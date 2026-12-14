@@ -23,8 +23,9 @@ import { date, FRESHNESS_TEXT, kommunName, LEGAL_FORM_TEXT, periodLabel, SOURCE_
 import { staticReportState } from '../../../../lib/reports/availability.ts'
 import { summarize } from '../../../../lib/summary.ts'
 import { companyJsonLd, companyTitle, crumbsJsonLd } from '../../../../lib/seo.ts'
-import { INDEXING_PILOT_ORGNRS } from '../../../../config/company-pilot.ts'
+import { INDEXING_PILOT_ORGNRS, MARGIN_PILOT_ORGNRS } from '../../../../config/company-pilot.ts'
 import { companyPilotCopy } from '../../../../lib/company-pilot-copy.ts'
+import { companyMarginPilotCopy } from '../../../../lib/company-margin-pilot.ts'
 
 export function getStaticPaths() {
     const site = getSite()
@@ -58,6 +59,7 @@ const industryHub = sni && site.industries.find((h) => h.code === sni.code)
 const kommunHub = r.municipality && site.municipalities.find((h) => h.code === r.municipality!.code)
 const related = relatedCompanies(site, c)
 const peers = industryHub ? benchmark(industryHub, toRow(c)) : null
+const marginPilotCopy = MARGIN_PILOT_ORGNRS.has(r.orgnr) ? companyMarginPilotCopy(toRow(c), site.rows, SITE.asOf) : undefined
 const summary = summarize(c)
 const pilotCopy = INDEXING_PILOT_ORGNRS.has(r.orgnr) ? companyPilotCopy(c, site.rows) : null
 const pilotRemainder = summary.slice(1).filter((text) => !pilotCopy?.lead.startsWith(text))
@@ -148,6 +150,7 @@ const desc = summary.slice(0, 2).join(' ')
                 <div class="co__lead">
                     <section class="fig co__summary" aria-labelledby="sammanfattning">
                         <h2 id="sammanfattning" class="co__summaryh">Sammanfattning</h2>
+                        {marginPilotCopy && <p data-profile-margin-pilot>{marginPilotCopy}</p>}
                         {pilotCopy ? <>
                             <p>{pilotCopy.lead}</p>
                             {pilotCopy.comparison && <p>{pilotCopy.comparison}</p>}
