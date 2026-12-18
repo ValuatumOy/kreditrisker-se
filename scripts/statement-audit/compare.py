@@ -39,10 +39,20 @@ def _period(bundle, end):
         return None, None, None, "manual" if matches else "missing", (
             "Multiple REST rows have this fiscal end." if matches else "No REST row with an explicit matching fiscal end; year keys are not evidence.")
     key, raw = matches[0]
+    end_date = date.fromisoformat(end)
+    if raw.get("cr_fiscal_year_start") is not None:
+        start = _date(raw["cr_fiscal_year_start"])
+        if not start or start >= end:
+            return raw, None, None, "manual", "Invalid REST fiscal start."
+        begin = date.fromisoformat(start)
+        whole = begin.day == 1 and end_date.day == calendar.monthrange(end_date.year, end_date.month)[1]
+        months = (end_date.year - begin.year) * 12 + end_date.month - begin.month + 1 if whole else None
+        if (months is not None and months > 18) or (end_date - begin).days + 1 > 550:
+            return raw, None, None, "manual", "REST fiscal dates exceed 18 months."
+        return raw, start, months, "reported", f"REST row {key}, explicit start and end dates."
     months = _number(raw.get("cr_fiscal_period_length"))
     if months is None or months != int(months) or not 1 <= months <= 36:
         return raw, None, None, "manual", "REST fiscal period length is missing or invalid."
-    end_date = date.fromisoformat(end)
     year, month0 = divmod(end_date.year * 12 + end_date.month - int(months), 12)
     if end_date.day != calendar.monthrange(end_date.year, end_date.month)[1]:
         return raw, None, int(months), "manual", "Non-month-end REST period requires a verified start date."
@@ -163,7 +173,11 @@ def _website(metric, rows, months, orgnr, start, end):
     if not start or _date(metadata.get("data-period-start")) != start or _date(metadata.get("data-period-end")) != end:
         metadata_notes.append("Published exact fiscal start/end metadata is missing, unknown or different.")
     period_months = metadata.get("data-period-months") or ""
-    if not re.fullmatch(r"[1-9]\d?", period_months) or int(period_months) != months:
+    if months is None and start:
+        days = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+        if period_months or not re.search(rf"\b{days}\s+dagar\b", header):
+            metadata_notes.append("Published fiscal day count is missing or different.")
+    elif not re.fullmatch(r"[1-9]\d?", period_months) or int(period_months) != months:
         metadata_notes.append("Published fiscal length metadata is missing, unknown or different.")
     if metadata.get("data-consolidated") != "false" or "koncern" in header.lower():
         metadata_notes.append("Published consolidation scope is unknown or consolidated.")

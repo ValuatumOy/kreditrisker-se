@@ -54,6 +54,8 @@
     "cr_employees_adjusted": 2035.0
    },
    "2024": {
+    "cr_fiscal_year_start": 20240101,
+    "cr_fiscal_year_end": 20241231,
     "cr_cash_and_bank_deposits": 10.515,
     "cr_shareholders_equity": 2432.183,
     "cr_net_earnings": 1406.184,
@@ -75,6 +77,8 @@
     "cr_roe_percent_corrected": 0.61702118
    },
    "2025": {
+    "cr_fiscal_year_start": 20250101,
+    "cr_fiscal_year_end": 20251231,
     "cr_cash_and_bank_deposits": 76.233,
     "cr_shareholders_equity": 3469.889,
     "cr_net_earnings": 2443.89,

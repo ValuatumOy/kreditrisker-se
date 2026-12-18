@@ -20,6 +20,7 @@ import { REPORT_PEER_SOURCE_VARS, reportPeerValues, type ReportPeerValues } from
 import { KOMMUNER } from '../../config/kommuner.ts'
 import { parseOrgnr } from '../orgnr.ts'
 import { periodsConsecutive } from '../metrics.ts'
+import { inclusiveDays } from '../fiscal-period.ts'
 import type { Bundle } from './api.ts'
 
 /** modeldata amounts are in millions of the model currency. */
@@ -202,6 +203,11 @@ const LEGAL_FORMS: Record<string, LegalFormCode> = {
 
 const isoDate = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined)
 
+function fiscalDate(value?: number | string): string | undefined {
+    const iso = String(value ?? '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
+    return isoDate(iso) && Number.isFinite(Date.parse(iso)) && new Date(iso).toISOString().slice(0, 10) === iso ? iso : undefined
+}
+
 /** DD-MM-YYYY (PERUSTETTU) -> YYYY-MM-DD. */
 function isoFromFinnishDate(v?: string): string | undefined {
     const m = v?.match(/^(\d{2})-(\d{2})-(\d{4})$/)
@@ -262,12 +268,20 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
         }
         const values = <K extends string>(vars: Record<K, string>, unit: number, zero: boolean) =>
             Object.fromEntries(Object.entries<string>(vars).map(([k, name]) => [k, value(name, unit, zero)])) as Record<K, Value>
-        const months = Math.round(get(PERIOD_MONTHS) ?? 12)
-        // Without an end date the year is assumed to end in December.
-        const endText = String(get(PERIOD_END) ?? '')
-        const end = /^\d{8}$/.test(endText) ? `${endText.slice(0, 4)}-${endText.slice(4, 6)}-${endText.slice(6)}` : `${y}-12-31`
-        const endDate = new Date(end + 'T00:00:00Z')
-        const startDate = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() - months + 1, 1))
+        // The Swedish feed also returns length 12 for short and extended accounts.
+        const from = fiscalDate(row.cr_fiscal_year_start)
+        const to = fiscalDate(row[PERIOD_END])
+        if ((row.cr_fiscal_year_start != null && !from) || (row[PERIOD_END] != null && !to)
+            || (from && (!to || from >= to))) return { ok: false, reason: `invalid fiscal dates for ${y}` }
+        const end = to ?? `${y}-12-31`
+        const days = from ? inclusiveDays(from, end) : undefined
+        const months = days !== undefined
+            ? Math.max(1, Math.round(days * 12 / 365.2425))
+            : Math.round(get(PERIOD_MONTHS) ?? 12)
+        if (months < 1 || months > 18 || (days !== undefined && days > 550))
+            return { ok: false, reason: `invalid fiscal length for ${y}` }
+        const endDate = new Date(end)
+        const start = from ?? new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() - months + 1, 1)).toISOString().slice(0, 10)
         const employees = get(EMPLOYEES)
         const income = values(INCOME_VARS, UNIT, true)
         if (get(INCOME_VARS.netSales) === undefined && (get(INCOME_VARS.grossProfit) ?? 0) !== 0)
@@ -283,9 +297,10 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
             income.ebitda = { status: 'missing', reason: 'not_in_source' }
         }
         const period: FiscalPeriod = {
-            start: startDate.toISOString().slice(0, 10),
+            start,
             end,
             months,
+            ...(!from ? { inferredDates: true as const } : {}),
             currency: md.currency as 'SEK' | 'EUR',
             consolidated: company.companyCode.endsWith('K'),
             framework: 'unknown',
@@ -304,7 +319,7 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
         const prior = periods[i + 1]
         // A stored growth ratio can treat an absent sales input as zero.
         if (!reportedSalesByPeriod.has(period) || !prior || !reportedSalesByPeriod.has(prior) || reportedSalesByPeriod.get(prior) === 0
-            || period.months !== 12 || prior.months !== 12 || !periodsConsecutive(period, prior))
+            || !periodsConsecutive(period, prior))
             period.ratios.revenueGrowth = { status: 'missing', reason: 'not_in_source' }
     }
 

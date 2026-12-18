@@ -1,5 +1,6 @@
 import { MIN_PEERS, sortedMedian } from './peers.ts'
 import type { IndexRow } from './publish.ts'
+import { fullYear } from './fiscal-period.ts'
 
 const fields = {
     cr_equity_ratio: 'er',
@@ -24,23 +25,12 @@ export type ReportPeerData = {
 
 const metrics = Object.keys(fields) as Metric[]
 
-// The report reader accepts exactly twelve complete months ending on a month boundary.
-function completeYear(period: Period, asOf: string): boolean {
-    if (period.end > asOf) return false
-    const end = new Date(`${period.end}T00:00:00Z`)
-    if (!Number.isFinite(end.getTime())) return false
-    const year = end.getUTCFullYear()
-    const month = end.getUTCMonth() + 1
-    return period.end === new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
-        && period.start === new Date(Date.UTC(year - 1, month, 1)).toISOString().slice(0, 10)
-}
-
 export function eligibleReportPeer(row: IndexRow, asOf: string) {
     const period = row.per
     const sni = row.s
-    if (row.syn || !row.ix || !row.q || row.fr !== 'current' || period?.months !== 12
+    if (row.syn || !row.ix || !row.q || row.fr !== 'current' || !period || period.end > asOf
         || sni?.version !== 'SNI2025' || !/^\d{5}$/.test(sni.code) || sni.code === '00000'
-        || !sni.label.trim() || !completeYear(period, asOf)) return
+        || !sni.label.trim() || !fullYear(period)) return
     return { period, sni }
 }
 

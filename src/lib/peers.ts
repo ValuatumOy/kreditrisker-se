@@ -3,6 +3,7 @@
 // directory even when only a batch of pages is built.
 
 import type { Hub, IndexRow } from './publish.ts'
+import { fullYear } from './fiscal-period.ts'
 
 /** A median is shown only with at least this many companies behind it. */
 export const MIN_PEERS = 10
@@ -18,7 +19,7 @@ export interface Benchmark {
 }
 
 // Same selection as the rankings: a current report covering 12 months.
-const comparable = (r: IndexRow) => r.q && r.fr === 'current' && r.per?.months === 12
+const comparable = (r: IndexRow) => r.q && r.fr === 'current' && fullYear(r.per)
 
 const cache = new WeakMap<Hub, { sorted: Record<PeerField, number[]>; place: Map<string, number> }>()
 

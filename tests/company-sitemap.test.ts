@@ -141,7 +141,7 @@ test('verified sitemap dates persist across identical renders and advance for ch
     } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
 })
 
-test('legacy sitemap date migrates only when a new financial comparison is visible', () => {
+test('legacy sitemap date is preserved for an unchanged statement without new comparisons', () => {
     const c = candidate()
     try {
         const noChange = structuredClone(c.page)
@@ -154,6 +154,21 @@ test('legacy sitemap date migrates only when a new financial comparison is visib
         writeJsonl(path.join(c.build, 'index.jsonl'), [currentRow, c.untouched, c.legacy, c.failed, toRow(c.thin)])
         assert.equal(c.run().status, 0)
         assert.equal(readJsonl<IndexRow>(path.join(c.build, 'index.jsonl')).find((r) => r.o === currentRow.o)!.lm, '2026-10-10')
+    } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
+})
+
+test('a corrected legacy fiscal period advances the sitemap date even without a comparison', () => {
+    const c = candidate()
+    try {
+        const previous = readJsonl<IndexRow>(path.join(c.dir, 'prev.jsonl'))
+        previous[0] = { ...c.row, lm: '2026-10-10' }
+        writeJsonl(path.join(c.dir, 'prev.jsonl'), previous)
+        const corrected = structuredClone(c.page)
+        corrected.record.periods = [{ ...corrected.record.periods[0], start: '2024-09-01', end: '2025-12-31', months: 16 }]
+        writeJsonl(path.join(c.build, 'pages.jsonl'), [corrected, c.thin])
+        writeJsonl(path.join(c.build, 'index.jsonl'), [toRow(corrected), c.untouched, c.legacy, c.failed, toRow(c.thin)])
+        assert.equal(c.run().status, 0)
+        assert.equal(readJsonl<IndexRow>(path.join(c.build, 'index.jsonl')).find((r) => r.o === c.row.o)!.lm, '2026-11-18')
     } finally { fs.rmSync(c.dir, { recursive: true, force: true }) }
 })
 

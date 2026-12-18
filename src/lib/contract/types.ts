@@ -269,8 +269,10 @@ export interface FiscalPeriod {
     /** ISO dates, inclusive. */
     start: string
     end: string
-    /** Length in whole months (12 for a normal year; 1-18 allowed by law). */
+    /** Whole or nearest months for display metadata. Comparisons require exact dates. */
     months: number
+    /** Legacy feeds without an explicit start use derived dates for ordering only. */
+    inferredDates?: true
     currency: Currency
     consolidated: boolean
     framework: AccountingFramework

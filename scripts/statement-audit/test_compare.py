@@ -41,6 +41,23 @@ def html(value="427 568", label="Nettoomsättning", year="2025/26", group="Resul
 
 
 class CompareTest(unittest.TestCase):
+    def test_explicit_report_dates_override_the_default_annual_length(self):
+        source = filing(fact(start="2024-09-01", end="2025-12-31"))
+        backend = bundle(cr_fiscal_year_start=20240901, cr_fiscal_year_end=20251231, cr_fiscal_period_length=12)
+        page = html(year="2024/25", months="16 mån").replace("2025-07-01", "2024-09-01").replace(END, "2025-12-31")
+        page = page.replace('data-period-months="12"', 'data-period-months="16"')
+        row = compare(source, backend, page, "2025-12-31", [SALES])["rows"][0]
+        self.assertEqual(row["status"], "match")
+        wrong = page.replace("16 mån", "12 mån")
+        self.assertNotEqual(compare(source, backend, wrong, "2025-12-31", [SALES])["rows"][0]["status"], "match")
+
+    def test_part_month_period_is_checked_by_exact_dates_and_visible_days(self):
+        backend = bundle(cr_fiscal_year_start=20250708)
+        page = html(months="358 dagar").replace("2025-07-01", "2025-07-08").replace('data-period-months="12"', '')
+        source = filing(fact(start="2025-07-08"))
+        self.assertEqual(self.row(source=source, backend=backend, site=page)["status"], "match")
+        self.assertNotEqual(self.row(source=source, backend=backend, site=page.replace("358", "365"))["status"], "match")
+
     def test_absent_keyed_duplicate_label_remains_unavailable(self):
         other = {**SALES, "key": "other", "label": "Övrigt", "sourceCheck": False}
         another = {**other, "key": "another"}

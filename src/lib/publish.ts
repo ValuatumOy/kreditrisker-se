@@ -4,6 +4,7 @@
 import { FLAGS, SITE } from '../config/site.ts'
 import type { CompanyRecord, CompanyStatusCode, Freshness, Municipality, PublishedCompany, SniCode, SourceRef } from './contract/types.ts'
 import { freshnessOf } from './freshness.ts'
+import { fullYear, type Period } from './fiscal-period.ts'
 import { metricsOf, numeric, periodsConsecutive, type MetricKey } from './metrics.ts'
 import type { Release } from './pipeline.ts'
 import { assessQuality } from './quality.ts'
@@ -51,7 +52,7 @@ export interface IndexRow {
     /** Date visible content at this canonical URL last changed, set after HTML verification. */
     lm?: string
     /** newest period */
-    per?: { start: string; end: string; months: number; filedAt?: string }
+    per?: Period & { filedAt?: string }
     /** newest-period figures: net sales (and prior year), employees */
     ns?: number
     nsp?: number
@@ -95,14 +96,14 @@ export function toRow(c: PublishedCompany): IndexRow {
     if (r.sni[0]) row.s = r.sni[0]
     if (p) {
         const m = metricsOf(p)
-        row.per = { start: p.start, end: p.end, months: p.months, ...(p.filedAt ? { filedAt: p.filedAt } : {}) }
+        row.per = { start: p.start, end: p.end, months: p.months, inferredDates: p.inferredDates, ...(p.filedAt ? { filedAt: p.filedAt } : {}) }
         row.ns = numeric(p.income.netSales)
         row.nsp = numeric(prior?.income.netSales)
         row.emp = numeric(p.employees)
         row.om = numeric(m.operatingMargin)
         row.er = numeric(m.equityRatio)
         // The growth list compares two directly consecutive 12-month years only.
-        if (row.ns !== undefined && row.nsp !== undefined && p.months === 12 && prior?.months === 12 && periodsConsecutive(p, prior)) row.rg = numeric(m.revenueGrowth)
+        if (row.ns !== undefined && row.nsp !== undefined && periodsConsecutive(p, prior)) row.rg = numeric(m.revenueGrowth)
     }
     return JSON.parse(JSON.stringify(row)) // drop undefined keys
 }
@@ -211,7 +212,7 @@ const RANKINGS: Omit<Ranking, 'entries'>[] = [
 const RANK_FIELD = { netSales: 'ns', revenueGrowth: 'rg', equityRatio: 'er', operatingMargin: 'om' } as const
 
 function rankings(rows: IndexRow[]): Ranking[] {
-    const eligible = rows.filter((c) => c.q && c.fr === 'current' && c.per?.months === 12)
+    const eligible = rows.filter((c) => c.q && c.fr === 'current' && fullYear(c.per))
     return RANKINGS.map((def) => {
         const floor = def.metric === 'revenueGrowth' ? 'nsp' : def.metric === 'netSales' ? null : 'ns'
         const entries = eligible

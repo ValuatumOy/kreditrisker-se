@@ -1,4 +1,5 @@
 import type { IndexRow } from '../publish.ts'
+import { fullYear } from '../fiscal-period.ts'
 
 export const REPORT_PEER_RATIO_VARS = {
     fc: 'cr_financing_costs_percent',
@@ -29,10 +30,10 @@ export function reportPeerValues(
     const statementType = model.text_fas_vtp
     const sourceMonths = model.cr_fiscal_period_length
     const sourceStart = model.cr_fiscal_year_start
-    if (period.months !== 12 || (statementType != null && statementType !== 'v')
+    if (!fullYear(period) || (statementType != null && statementType !== 'v')
         || (sourceMonths != null && sourceMonths !== 12)
         || compactDate(model.cr_fiscal_year_end) !== compactDate(period.end)
-        || (sourceStart != null ? compactDate(sourceStart) !== compactDate(period.start) : sourceMonths !== 12)) return {}
+        || compactDate(sourceStart) !== compactDate(period.start)) return {}
 
     const result: ReportPeerValues = {}
     for (const [field, variable] of Object.entries(REPORT_PEER_RATIO_VARS)) {

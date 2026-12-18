@@ -5,6 +5,7 @@
 // 2026-10-12) for /metod/. A ratio the source leaves out is missing.
 
 import type { FiscalPeriod, KeyRatios, RatioKey, Value } from './contract/types.ts'
+import { fullYear } from './fiscal-period.ts'
 
 export interface FormulaDef {
     /** The CV variable the value comes from. */
@@ -71,9 +72,10 @@ export function metricsOf(p: FiscalPeriod): Metrics {
     return p.ratios
 }
 
-/** True when prior is the fiscal year directly before p (for year-on-year changes). */
+/** Year-on-year changes require consecutive, complete fiscal years. */
 export function periodsConsecutive(p: FiscalPeriod, prior?: FiscalPeriod): boolean {
-    return !!prior && p.start === new Date(Date.parse(prior.end + 'T00:00:00Z') + 86_400_000).toISOString().slice(0, 10)
+    return !!prior && fullYear(p) && fullYear(prior)
+        && p.start === new Date(Date.parse(prior.end + 'T00:00:00Z') + 86_400_000).toISOString().slice(0, 10)
 }
 
 /** Numeric value if usable, else undefined. For charts and rankings only. */

@@ -46,7 +46,9 @@ for (const page of pages) {
     const revision = companyContentRevision(page, pilotSummary)
     const old = oldById.get(row.o)
     const fallbackDate = old?.lm ?? old?.per?.filedAt ?? old?.im ?? row.per?.filedAt ?? row.im
-    row.lm = old?.ch === revision || (old && !old.ch && !pilotSummary && !hasNewFinancialComparison(page)) ? fallbackDate : SITE.asOf
+    const samePeriod = old?.per?.start === row.per?.start && old?.per?.end === row.per?.end
+        && old?.per?.months === row.per?.months && old?.per?.inferredDates === row.per?.inferredDates
+    row.lm = old?.ch === revision || (old && !old.ch && samePeriod && !pilotSummary && !hasNewFinancialComparison(page)) ? fallbackDate : SITE.asOf
     row.ch = revision
     delete row.sm
     if (indexable) row.sm = true

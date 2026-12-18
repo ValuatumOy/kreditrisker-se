@@ -3,6 +3,7 @@ import type { IndexRow } from './publish.ts'
 import { compactSek, date, periodLabel } from './format.ts'
 import { financialChange, summarize } from './summary.ts'
 import { numeric } from './metrics.ts'
+import { fullYear } from './fiscal-period.ts'
 import { MIN_PEERS, sortedMedian } from './peers.ts'
 
 /** A factual lead and, when there is a sufficiently large exact cohort, a sales comparison. */
@@ -10,7 +11,7 @@ export function companyPilotCopy(company: PublishedCompany, rows: IndexRow[]): {
     const r = company.record
     const period = r.periods[0]
     if (!period || r.synthetic || r.status.code !== 'active' || !company.quality.indexable
-        || period.currency !== 'SEK' || period.months !== 12 || company.freshness !== 'current') return null
+        || period.currency !== 'SEK' || !fullYear(period) || company.freshness !== 'current') return null
 
     const changes = financialChange(company)
     const summaryPeriod = summarize(company).find((text) => text.startsWith(`Räkenskapsåret ${periodLabel(period)}`))
@@ -25,7 +26,7 @@ export function companyPilotCopy(company: PublishedCompany, rows: IndexRow[]): {
     const past = changes.length || !(sales && Number.isFinite(sales) && sales > 0) ? undefined
         : r.periods.slice(1).find((candidate) => {
             const pastSales = numeric(candidate.income.netSales)
-            return candidate.months === 12 && candidate.end < period.start && candidate.currency === period.currency
+            return fullYear(candidate) && candidate.end < period.start && candidate.currency === period.currency
                 && candidate.consolidated === period.consolidated && candidate.framework === period.framework
                 && pastSales !== undefined && Number.isFinite(pastSales) && pastSales > 0
         })
@@ -38,7 +39,7 @@ export function companyPilotCopy(company: PublishedCompany, rows: IndexRow[]): {
     const cohort = rows.filter((peer) => peer.o !== r.orgnr && !peer.syn && peer.ix && peer.q && peer.fr === 'current'
         && peer.s?.code === mainSni.code && peer.s.version === mainSni.version
         && peer.per?.start === period.start && peer.per.end === period.end
-        && peer.per.months === 12 && Number.isFinite(peer.ns) && peer.ns! > 0).map((peer) => peer.ns!)
+        && fullYear(peer.per) && Number.isFinite(peer.ns) && peer.ns! > 0).map((peer) => peer.ns!)
     if (cohort.length < MIN_PEERS) return { lead }
 
     cohort.sort((a, b) => a - b)

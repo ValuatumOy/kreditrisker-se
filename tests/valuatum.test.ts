@@ -14,7 +14,12 @@ import { publishCompany, recentlyUpdated, toRow, type IndexRow } from '../src/li
 import { validateRecord } from '../src/lib/contract/validate.ts'
 import type { Bundle } from '../src/lib/valuatum/api.ts'
 import { metricsOf, numeric } from '../src/lib/metrics.ts'
-import { percent } from '../src/lib/format.ts'
+import { percent, periodDuration } from '../src/lib/format.ts'
+import { fullYear } from '../src/lib/fiscal-period.ts'
+import { eligibleReportPeer } from '../src/lib/reportPeers.ts'
+import { reportPeerValues } from '../src/lib/valuatum/report-peer-values.ts'
+import { benchmark } from '../src/lib/peers.ts'
+import { companyPilotCopy } from '../src/lib/company-pilot-copy.ts'
 import { summarize } from '../src/lib/summary.ts'
 
 const ROOT = path.join(import.meta.dirname, '..')
@@ -57,6 +62,60 @@ test('absent items are 0 in every period that has data; absent ratios stay missi
     assert.equal(numeric(p22.income.netProfit), 0, 'a balance-only year has a zero income statement, as on the CV page')
 })
 
+test('actual Swedish fiscal dates override an incorrect default 12 without annualising sales', () => {
+    for (const [start, end, expected, length] of [
+        [20240901, 20251231, '2024-09-01', '16 månader'],
+        ['2024-07-01', '2025-12-31', '2024-07-01', '18 månader'],
+        [20250201, 20251231, '2025-02-01', '11 månader'],
+        [20250108, 20251231, '2025-01-08', '358 dagar'],
+    ] as const) {
+        const b = bundle()
+        Object.assign(b.modeldata.dataMap['2025'], {
+            ns: 349.021178, cr_fiscal_year_start: start, cr_fiscal_year_end: end,
+            cr_fiscal_period_length: 12, cr_roi_percent_corrected: 0.2, ns_growth: 0.01,
+        })
+        const parsed = mapBundle(b, opts)
+        assert.ok(parsed.ok)
+        assert.deepEqual(validateRecord(parsed.record).errors, [])
+        const current = parsed.record.periods[0]
+        assert.equal(current.start, expected)
+        assert.equal(current.end, '2025-12-31')
+        assert.equal(periodDuration(current), length)
+        assert.equal(fullYear(current), false)
+        assert.equal(numeric(current.income.netSales), 349021178)
+        assert.equal(numeric(current.ratios.revenueGrowth), undefined)
+        assert.deepEqual(parsed.peers, {})
+        const company = publishCompany(parsed.record, undefined, '2026-10-23')
+        const row = toRow(company)
+        assert.equal(row.rg, undefined)
+        assert.equal(eligibleReportPeer(row, '2026-10-23'), undefined)
+        assert.equal(companyPilotCopy(company, []), null)
+        assert.equal(benchmark({ companies: Array(12).fill(row) } as Parameters<typeof benchmark>[0], row), null)
+        assert.ok(summarize(company).join(' ').includes(length))
+    }
+})
+
+test('a complete leap year remains eligible, but growth from a shortened prior year does not', () => {
+    const b = bundle()
+    Object.assign(b.modeldata.dataMap['2025'], { cr_fiscal_year_start: 20230301, cr_fiscal_year_end: 20240229, ns_growth: 0.15 })
+    Object.assign(b.modeldata.dataMap['2024'], { cr_fiscal_year_start: 20221101, cr_fiscal_year_end: 20230228 })
+    const result = mapBundle(b, opts)
+    assert.ok(result.ok)
+    const [current, previous] = result.record.periods
+    assert.equal(fullYear(current), true)
+    assert.equal(periodDuration(current), '12 månader')
+    assert.equal(periodDuration(previous), '4 månader')
+    assert.equal(numeric(current.ratios.revenueGrowth), undefined)
+})
+
+test('rejects invalid explicit dates instead of manufacturing an annual period', () => {
+    for (const start of [20250229, 20261301, 20251231, 20260101, 20240101, 20240627]) {
+        const b = bundle()
+        Object.assign(b.modeldata.dataMap['2025'], { cr_fiscal_year_start: start, cr_fiscal_year_end: 20251231 })
+        assert.equal(mapBundle(b, opts).ok, false)
+    }
+})
+
 test('adds the three report ratios from the same confirmed full-year statement only', () => {
     const b = bundle()
     const model = b.modeldata.dataMap['2025']
@@ -82,6 +141,16 @@ test('adds the three report ratios from the same confirmed full-year statement o
     const differentPeriod = mapBundle(b, opts)
     assert.ok(differentPeriod.ok)
     assert.deepEqual(differentPeriod.peers, {})
+
+    delete model.cr_fiscal_year_start
+    assert.deepEqual(reportPeerValues(model, parsed.record.periods[0]), {})
+    const unverified = mapBundle(b, opts)
+    assert.ok(unverified.ok)
+    const row = toRow(publishCompany(unverified.record, undefined, '2026-10-23'))
+    assert.equal(periodDuration(unverified.record.periods[0]), 'längd okänd')
+    assert.equal(fullYear(row.per), false)
+    assert.equal(eligibleReportPeer(row, '2026-10-23'), undefined)
+    assert.deepEqual(unverified.peers, {})
 })
 
 test('absent net sales with positive or negative gross profit are uncertain, per period', () => {
@@ -173,8 +242,9 @@ test('growth requires a reported sales input in the actual preceding annual peri
         (b) => { delete b.modeldata.dataMap['2024'] },
         (b) => { b.modeldata.dataMap['2024'] = {} },
         (b) => { b.modeldata.dataMap['2024'].cr_fiscal_year_end = 20240630 },
-        (b) => { b.modeldata.dataMap['2024'].cr_fiscal_period_length = 6 },
-        (b) => { b.modeldata.dataMap['2025'].cr_fiscal_period_length = 6 },
+        (b) => { b.modeldata.dataMap['2024'].cr_fiscal_year_start = 20240701 },
+        (b) => { b.modeldata.dataMap['2025'].cr_fiscal_year_start = 20250701 },
+        (b) => { delete b.modeldata.dataMap['2024'].cr_fiscal_year_start },
         (b) => { b.modeldata.dataMap['2024'].ns = '0' },
         (b) => { b.modeldata.dataMap['2024'].ns = 0 },
         (b) => { b.modeldata.dataMap['2025'].ns = NaN },

@@ -2,6 +2,7 @@
 // keeps its state, so templates can never show a missing figure as 0.
 
 import type { Freshness, IncomparableReason, MissingReason, Value } from './contract/types.ts'
+import { inclusiveDays, wholeMonths, type Period } from './fiscal-period.ts'
 
 export type DisplayState = 'positive' | 'zero' | 'negative' | 'missing' | 'not_applicable' | 'incomparable'
 
@@ -80,10 +81,17 @@ export function date(iso: string): string {
     return `${d} ${months[m - 1]} ${y}`
 }
 
-export function periodLabel(p: { start: string; end: string; months: number }): string {
+export function periodLabel(p: Period): string {
+    if (p.inferredDates) return p.end.slice(0, 4)
     const sameYear = p.start.slice(0, 4) === p.end.slice(0, 4)
     if (p.months === 12 && p.start.endsWith('-01-01')) return p.end.slice(0, 4)
     return sameYear ? p.end.slice(0, 4) : `${p.start.slice(0, 4)}/${p.end.slice(2, 4)}`
+}
+
+export function periodDuration(p: Period, short = false): string {
+    if (p.inferredDates) return 'längd okänd'
+    if (!wholeMonths(p)) return `${inclusiveDays(p.start, p.end)} dagar`
+    return `${p.months} ${short ? 'mån' : p.months === 1 ? 'månad' : 'månader'}`
 }
 
 export const FRESHNESS_TEXT: Record<Freshness, { label: string; note: string }> = {

@@ -3,7 +3,8 @@
 // first to match the charts. Every cell keeps its value state.
 import type { FiscalPeriod, IncomeStatement, Value } from '../lib/contract/types.ts'
 import { addsUp, BALANCE_ROWS, INCOME_ROWS, type StatementRow } from '../config/statement.ts'
-import { date, percent, periodLabel, SOURCE_TEXT, tkr, count, type Display } from '../lib/format.ts'
+import { date, percent, periodDuration, periodLabel, SOURCE_TEXT, tkr, count, type Display } from '../lib/format.ts'
+import { fullYear, wholeMonths } from '../lib/fiscal-period.ts'
 import { FORMULAS, metricsOf, numeric, type MetricKey } from '../lib/metrics.ts'
 import Val from './Val.astro'
 
@@ -22,8 +23,8 @@ const showGrossProfit = cols.some((p) => p.income.netSales.status === 'missing' 
 const uniform = cols.every((p) => p.source.source === cols[0].source.source && p.framework === cols[0].framework && p.consolidated === cols[0].consolidated)
 const filed = cols.map((p) => p.filedAt).filter((d): d is string => !!d).sort()
 const sourceLine = uniform
-    ? `${SOURCE_TEXT[cols[0].source.source]}, ${cols[0].consolidated ? 'koncernens ' : ''}årsredovisningar för ${cols.length === 1 ? periodLabel(cols[0]) : `${periodLabel(cols[0])}–${periodLabel(cols.at(-1)!)}`}${cols[0].framework !== 'unknown' ? ` (${cols[0].framework})` : ''}${filed.length ? `, registrerade ${filed.length > 1 ? `${date(filed[0])}–${date(filed.at(-1)!)}` : date(filed[0])}` : ''}${cols.some((p) => p.months !== 12) ? '. Räkenskapsår som inte är 12 månader är markerade i tabellhuvudet' : ''}`
-    : cols.map((p) => `${periodLabel(p)}: ${SOURCE_TEXT[p.source.source]}, period ${date(p.start)}–${date(p.end)}${p.framework !== 'unknown' ? `, ${p.framework}` : ''}${p.filedAt ? `, registrerad ${date(p.filedAt)}` : ''}`).join('; ')
+    ? `${SOURCE_TEXT[cols[0].source.source]}, ${cols[0].consolidated ? 'koncernens ' : ''}årsredovisningar för ${cols.length === 1 ? periodLabel(cols[0]) : `${periodLabel(cols[0])}–${periodLabel(cols.at(-1)!)}`}${cols[0].framework !== 'unknown' ? ` (${cols[0].framework})` : ''}${filed.length ? `, registrerade ${filed.length > 1 ? `${date(filed[0])}–${date(filed.at(-1)!)}` : date(filed[0])}` : ''}${cols.some((p) => !fullYear(p)) ? '. Periodens längd visas i tabellhuvudet när den är känd' : ''}`
+    : cols.map((p) => `${periodLabel(p)}: ${SOURCE_TEXT[p.source.source]}, ${p.inferredDates ? 'periodens längd är okänd' : `period ${date(p.start)}–${date(p.end)}`}${p.framework !== 'unknown' ? `, ${p.framework}` : ''}${p.filedAt ? `, registrerad ${date(p.filedAt)}` : ''}`).join('; ')
 
 type Row = { key: string; label: string; cells: Display[]; sum?: boolean; item?: boolean; detail?: boolean }
 const ratio = (key: MetricKey, digits = 1): Row => ({ key, label: FORMULAS[key].label, cells: metrics.map((m) => percent(m[key], digits)) })
@@ -73,10 +74,10 @@ const groups: { title: string; rows: Row[] }[] = [
                     <th scope="col"><span class="visually-hidden">Post</span></th>
                     {
                         cols.map((p) => (
-                            <th scope="col" data-period-start={p.start} data-period-end={p.end} data-period-months={p.months} data-consolidated={String(p.consolidated)}>
+                            <th scope="col" data-period-start={p.inferredDates ? undefined : p.start} data-period-end={p.end} data-period-months={wholeMonths(p) ? p.months : undefined} data-consolidated={String(p.consolidated)}>
                                 <span class="ft__y">{periodLabel(p)}</span>
                                 <span class="ft__p">
-                                    {p.months !== 12 ? `${p.months} mån` : '12 mån'}
+                                    {periodDuration(p, true)}
                                     {p.consolidated ? ' · koncern' : ''}
                                 </span>
                             </th>

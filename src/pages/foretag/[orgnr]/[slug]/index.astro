@@ -19,7 +19,8 @@ import { benchmark } from '../../../../lib/peers.ts'
 import type { FiscalPeriod, PublishedCompany, Value } from '../../../../lib/contract/types.ts'
 import { SITE } from '../../../../config/site.ts'
 import { formatOrgnr } from '../../../../lib/orgnr.ts'
-import { date, FRESHNESS_TEXT, kommunName, LEGAL_FORM_TEXT, periodLabel, SOURCE_TEXT, STATUS_TEXT } from '../../../../lib/format.ts'
+import { date, FRESHNESS_TEXT, kommunName, LEGAL_FORM_TEXT, periodDuration, periodLabel, SOURCE_TEXT, STATUS_TEXT } from '../../../../lib/format.ts'
+import { fullYear } from '../../../../lib/fiscal-period.ts'
 import { staticReportState } from '../../../../lib/reports/availability.ts'
 import { summarize } from '../../../../lib/summary.ts'
 import { companyJsonLd, companyTitle, crumbsJsonLd } from '../../../../lib/seo.ts'
@@ -46,7 +47,7 @@ const [latest] = r.periods
 // Chart series: newest five periods, plus explicit "saknas" slots for calendar
 // years that should have been filed by now but are not in the source.
 const expectedLastYear = Number(SITE.asOf.slice(0, 4)) - (Number(SITE.asOf.slice(5, 7)) >= 8 ? 1 : 2)
-const calendarYears = r.periods.every((p) => p.months === 12 && p.end.endsWith('-12-31'))
+const calendarYears = r.periods.every((p) => fullYear(p) && p.end.endsWith('-12-31'))
 const missingYears: { label: string; value: Value }[] = []
 if (calendarYears && latest) for (let y = Number(latest.end.slice(0, 4)) + 1; y <= expectedLastYear; y++) missingYears.push({ label: String(y), value: { status: 'missing', reason: 'not_filed' } })
 const series = (get: (p: FiscalPeriod) => Value) => [...[...r.periods].reverse().map((p) => ({ label: periodLabel(p), value: get(p) })), ...missingYears].slice(-5)
@@ -129,7 +130,7 @@ const desc = summary.slice(0, 2).join(' ')
                 {latest ? (
                     <div class="co__kpis">
                         <p class="co__kpihead">
-                            <span>Nyckeltal, räkenskapsåret {periodLabel(latest)}{latest.months !== 12 && ` (${latest.months} mån)`}</span>
+                            <span>Nyckeltal, räkenskapsåret {periodLabel(latest)}{!fullYear(latest) && ` (${periodDuration(latest, true)})`}</span>
                             <span class="co__kpisrc">
                                 {SOURCE_TEXT[latest.source.source]} · {latest.filedAt ? `registrerat ${date(latest.filedAt)}` : `hämtat ${date(latest.source.retrievedAt)}`}
                             </span>

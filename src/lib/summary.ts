@@ -2,11 +2,12 @@
 // it never judges (no "healthy", "risky", "strong").
 
 import type { FiscalPeriod, PublishedCompany, Value } from './contract/types.ts'
-import { compactSek, count, kommunName, LEGAL_FORM_TEXT, percent, periodLabel, STATUS_TEXT } from './format.ts'
+import { compactSek, count, date, kommunName, LEGAL_FORM_TEXT, percent, periodDuration, periodLabel, STATUS_TEXT } from './format.ts'
+import { fullYear } from './fiscal-period.ts'
 import { metricsOf, numeric, periodsConsecutive } from './metrics.ts'
 
 function comparable(current: FiscalPeriod, previous?: FiscalPeriod): previous is FiscalPeriod {
-    return !!previous && current.months === 12 && previous.months === 12
+    return !!previous
         && current.currency === previous.currency && current.framework === previous.framework
         && current.consolidated === previous.consolidated && periodsConsecutive(current, previous)
 }
@@ -106,7 +107,9 @@ export function summarize(c: PublishedCompany): string[] {
     }
     if (showGrossProfit) parts.push(`bruttoresultatet ${compactSek(p.income.grossProfit).text}`)
     if (ebit.state !== 'missing' && ebit.state !== 'not_applicable') parts.push(`rörelseresultatet ${ebit.text}`)
-    const lead = p.months === 12 ? `Räkenskapsåret ${year}` : `Räkenskapsåret ${year} (${p.months} månader)`
+    const lead = p.inferredDates ? `Enligt bokslutet för ${year}` : fullYear(p)
+        ? `Räkenskapsåret ${year}`
+        : `Under perioden ${date(p.start)}–${date(p.end)} (${periodDuration(p)})`
     if (parts.length) out.push(`${lead} var ${parts.join(' och ')}.`)
     if (showGrossProfit) out.push('Nettoomsättningen kan inte fastställas från de tillgängliga uppgifterna.')
     const eq = percent(m.equityRatio)
