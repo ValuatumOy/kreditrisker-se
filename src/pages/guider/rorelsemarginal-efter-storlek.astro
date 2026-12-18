@@ -1,0 +1,71 @@
+---
+import Page from '../../layouts/Page.astro'
+import { SITE } from '../../config/site.ts'
+import { SCB_SOURCE, scbSector } from '../../lib/scb.ts'
+
+const title = 'Hur bra är en rörelsemarginal på 10 procent?'
+const description = 'I ett programmeringsföretag med tre anställda låg 10 procent under medianen 2025. Med 30 anställda låg samma marginal över medianen.'
+const path = '/guider/rorelsemarginal-efter-storlek/'
+const published = '2026-12-18'
+const sectors = ['62100', '56110'].map(code => scbSector(code)!)
+const publisher = { '@type': 'Organization', '@id': SITE.origin + '/om/#provider', name: SITE.provider.name, url: SITE.provider.url }
+const ld = {
+    '@context': 'https://schema.org', '@type': 'Article', headline: title, description,
+    mainEntityOfPage: SITE.origin + path, datePublished: published, inLanguage: 'sv-SE',
+    author: publisher, publisher, citation: SCB_SOURCE,
+}
+---
+<Page title={title} description={description} path={path} lede={description}
+    crumbs={[{ href: '/guider/', label: 'Guider' }, { label: 'Rörelsemarginal efter storlek' }]} jsonLd={[ld]}>
+    <article class="prose">
+        <p class="small muted"><a href="/om/">Valuatum</a> · <time datetime={published}>18 december 2026</time></p>
+        <p>
+            Anta att du ska jämföra två programmeringsföretag. Det ena har tre anställda och det andra har 30.
+            För varje hundralapp i nettoomsättning redovisar båda ett rörelseresultat på 10 kronor.
+            Jämför du med hela branschen hamnar båda under medianen på 16,5 procent.
+        </p>
+        <p>
+            Men av de 13 845 företag som ingår i SCB:s statistik för dataprogrammering hade 12 260 högst fyra anställda.
+            För företaget med 30 anställda finns det en närmare jämförelse. Bland de 336 företagen med 20–49 anställda
+            var medianen 4,3 procent. Med en marginal på 10 procent ligger företaget alltså 5,7 procentenheter över medianen i sin grupp.
+        </p>
+        <h2>På restauranger går skillnaden åt andra hållet</h2>
+        <p>
+            Restauranger med 20–49 anställda hade en median på 5,1 procent. Bland de minsta restaurangerna med anställda var den 3,1 procent.
+            Ta en restaurang med fyra procents marginal. Den ligger över medianen om den har tre anställda och under om den har 30.
+        </p>
+        <div class="table-wrap" role="region" aria-label="Rörelsemarginaler 2025" tabindex="0">
+            <table class="data">
+                <caption>Rörelsemarginal i Sverige 2025</caption>
+                <thead><tr><th scope="col">Bransch</th><th scope="col">Anställda</th><th scope="col">Företag</th><th scope="col">Median</th></tr></thead>
+                <tbody>{sectors.flatMap(sector => sector.bands.filter(b => ['2', '5'].includes(b.key)).map(b =>
+                    <tr><th scope="row"><a href={`/branschjamforelse/?sni=${sector.code}`}>{sector.name}</a></th>
+                        <td>{b.label.replace(' anställda', '')}</td><td>{b.n.toLocaleString('sv-SE')}</td>
+                        <td>{b.median.toLocaleString('sv-SE', { style: 'percent', minimumFractionDigits: 1 })}</td></tr>
+                ))}</tbody>
+            </table>
+        </div>
+        <h2>Vad händer när företaget anställer en femte person?</h2>
+        <p>
+            I dataprogrammering var medianen 20,1 procent för företag med 1–4 anställda och 3,9 procent för dem med 5–9.
+            Ett företag som går från fyra till fem anställda kan alltså passera medianen utan att tjäna en krona mer.
+            SCB jämför olika företag under ett och samma år. Siffrorna säger inget om vad just den femte anställningen kostade eller gav i intäkter.
+        </p>
+        <p>
+            Om ett företag har bytt storleksgrupp, lägg de två senaste boksluten bredvid varandra.
+            Räkna ut rörelseresultatet i procent av nettoomsättningen för båda åren. Jämför sedan den senaste marginalen med båda grupperna.
+            Då ser du hur mycket som ändrats i bokslutet och hur mycket som beror på vilka företag du jämför med.
+        </p>
+        <p><a href="/branschjamforelse/?sni=62100">Prova med dina egna siffror och byt antal anställda</a>.</p>
+        <p class="small muted">
+            Källa <a href={SCB_SOURCE}>SCB:s branschnyckeltal 2025</a> för dataprogrammering (SNI 62.100)
+            och restaurangverksamhet (SNI 56.110). Varje företag väger lika mycket i medianen.
+            De två programmeringsföretagen och restaurangen i räkneexemplen är fiktiva.
+        </p>
+    </article>
+</Page>
+<style>
+    caption { text-align: left; padding-block: 12px; font-weight: 600; }
+    .table-wrap { max-width: 100%; overflow-x: auto; }
+    .data th, .data td { padding-inline: 12px; }
+</style>

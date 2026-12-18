@@ -13,13 +13,15 @@ import fs from 'node:fs'
 import { readJsonl } from '../src/lib/jsonl.ts'
 import type { IndexRow } from '../src/lib/publish.ts'
 import { assertBatchSize } from '../src/lib/valuatum/batch-limit.ts'
-import { automaticBatch, batchMode, readParams, selectBatch, selectIndustryMix, type Param } from '../src/lib/valuatum/params.ts'
+import { automaticBatch, batchMode, readParams, refreshBatch, selectBatch, selectIndustryMix, type Param } from '../src/lib/valuatum/params.ts'
 
 const read = (file: string) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n') : [])
 const allFile = process.env.BUILD_STATIC_PARAMS_FILE_ALL ?? 'staticparams.txt'
 const batchFile = process.env.BUILD_STATIC_PARAMS_FILE ?? 'staticparams_batch.txt'
 const companies = process.env.COMPANIES ?? ''
 const newCompanies = /^new:(\d+)$/i.exec(companies.trim())
+const queue = process.env.SE_REGISTRY_QUEUE
+if (queue && newCompanies) throw new Error('Bulk expansion is paused while existing profiles are refreshed')
 const mode = batchMode(companies)
 const automatic = process.env.SE_AUTO_BATCH === '1' || companies.trim().toLowerCase() === 'auto'
 
@@ -35,7 +37,9 @@ if (newCompanies || automatic) {
     const rows = readJsonl<IndexRow>(previous)
     if (!rows.length) throw new Error('Bounded selection requires a nonempty production index')
     if (automatic) {
-        selection = automaticBatch(readParams(allFile), rows).map((p) => p.fid).join(',')
+        const params = readParams(allFile)
+        const selected = queue ? refreshBatch(params, rows, fs.readFileSync(queue, 'utf8').trim().split(/\s+/).filter(Boolean)) : automaticBatch(params, rows)
+        selection = selected.map(p => p.fid).join(',')
     } else {
         const seen = new Set(rows.map((row) => row.o))
         const selected: Param[] = []

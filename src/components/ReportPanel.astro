@@ -20,7 +20,8 @@ const DESC: Record<ReportProduct, string> = {
 const products = (['basic', 'ai'] as const).map((p) => ({ p, s: staticReportState(p, company) }))
 const basicAvailable = products.some(({ p, s }) => p === 'basic' && s.kind === 'available')
 // Keep the optional Valuatum model id for compatibility with older order links.
-const fid = company.record.status.source.documentId?.match(/^fid:(\d+)$/)?.[1]
+const modelSource = company.record.provenance.sources.find(s => s.source === 'valuatum-rest' && /^fid:\d+$/.test(s.documentId ?? ''))
+const fid = (modelSource ?? company.record.status.source).documentId?.match(/^fid:(\d+)$/)?.[1]
 const orderHref = (p: ReportProduct) => `/bestall/?orgnr=${company.record.orgnr}&produkt=${p === 'basic' ? 'bas' : 'ai'}${fid ? `&fid=${fid}` : ''}`
 ---
 

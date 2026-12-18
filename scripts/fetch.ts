@@ -23,6 +23,7 @@ import { assertBatchSize } from '../src/lib/valuatum/batch-limit.ts'
 import { mapBundle } from '../src/lib/valuatum/map.ts'
 import { readParams } from '../src/lib/valuatum/params.ts'
 import { distinctCompanyRows } from '../src/lib/company-sitemap.ts'
+import { readCompanyRegistry, verifiedRegistryStatus } from '../src/lib/company-registry.ts'
 
 const BUILD_DIR = path.join(process.cwd(), 'data', 'build')
 
@@ -40,6 +41,7 @@ async function main() {
     const indexIn = process.env.SE_INDEX_IN ?? path.join(BUILD_DIR, 'index.jsonl')
     const previous = readJsonl<IndexRow>(indexIn)
     distinctCompanyRows(previous)
+    const registry = process.env.SE_COMPANY_REGISTRY ? readCompanyRegistry(process.env.SE_COMPANY_REGISTRY, SITE.asOf) : undefined
     const rows = new Map(previous.map((r) => [r.o, r]))
     // A rejected refresh must not keep its previous sitemap eligibility.
     for (const param of batch) if (param.orgnr && rows.has(param.orgnr)) {
@@ -69,13 +71,24 @@ async function main() {
                 const mapped = mapBundle(bundle, { batchId, importedAt })
                 if (!mapped.ok) return void rejected.push({ ...param, reason: mapped.reason })
                 if (param.orgnr && mapped.record.orgnr !== param.orgnr) throw new Error('API organisation number differs from the selected company')
+                if (registry && !mapped.record.synthetic) {
+                    const prior = rows.get(mapped.record.orgnr)
+                    const current = mapped.record.status
+                    const previousStatus = prior ? { code: prior.st, since: prior.ss, source: prior.sr ?? current.source } : undefined
+                    const protectPrior = previousStatus && ((previousStatus.since ?? '') > (current.since ?? '')
+                        || (previousStatus.source.source === 'bolagsverket-foretagsinformation' && (previousStatus.source.registeredAt ?? '') > registry.registryDate)
+                        || (current.code === 'active' && previousStatus.code !== 'active'))
+                    mapped.record.status = verifiedRegistryStatus(registry, mapped.record.orgnr, protectPrior ? previousStatus : current)
+                    mapped.record.provenance.sources.push(mapped.record.status.source)
+                }
                 const valid = validateRecord(mapped.record)
                 if (!valid.ok) return void rejected.push({ ...param, reason: valid.errors.join('; ') })
                 const prev = rows.get(mapped.record.orgnr)
                 const history = prev ? [...prev.rf.map(slugOf), slugOf(prev.p)] : undefined
                 page = publishCompany(mapped.record, history, SITE.asOf)
                 if (!page.quality.publishable) return void rejected.push({ ...param, reason: 'not publishable (sole trader)' })
-                indexRow = { ...toRow(page), ...mapped.peers }
+                indexRow = { ...toRow(page), ...mapped.peers, fid: param.fid }
+                if (param.updatedAt ?? prev?.up) indexRow.up = param.updatedAt ?? prev?.up
                 review = valid.warnings
             } catch (e) {
                 rejected.push({ ...param, reason: e instanceof Error ? e.message : String(e) })
@@ -98,6 +111,10 @@ async function main() {
         fs.closeSync(pageFd)
     }
     fs.renameSync(pagesTemp, path.join(BUILD_DIR, 'pages.jsonl'))
+    if (registry && rejected.length) {
+        writeJsonl(path.join(BUILD_DIR, 'rejected.jsonl'), rejected)
+        throw new Error('Verified registry build has rejected companies; do not publish partial status changes')
+    }
 
     // Last save time for every company in the directory, not just the batch (the
     // "Senast uppdaterade" page sorts the whole index by it).

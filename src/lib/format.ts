@@ -72,7 +72,7 @@ export function count(v: Value): Display {
     const a = absent(v)
     if (a) return a
     const n = (v as { value: number }).value
-    return { text: nf(0).format(n), state: sign(n) }
+    return { text: n.toLocaleString('sv-SE', { maximumFractionDigits: 3 }), state: sign(n) }
 }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
@@ -95,8 +95,8 @@ export function periodDuration(p: Period, short = false): string {
 }
 
 export const FRESHNESS_TEXT: Record<Freshness, { label: string; note: string }> = {
-    current: { label: 'Aktuellt', note: 'Senaste bokslutet är det nyaste som enligt lag borde finnas.' },
-    aging: { label: 'Äldre bokslut', note: 'Ett nyare bokslut borde ha lämnats in men finns inte i källan.' },
+    current: { label: 'Aktuellt', note: 'Det här är det senaste bokslutet vi har för företaget.' },
+    aging: { label: 'Äldre bokslut', note: 'Vi saknar ett nyare bokslut. Företaget kan ha lämnat in ett som ännu inte syns här.' },
     stale: { label: 'Inaktuellt', note: 'Senaste bokslutet är mer än 31 månader gammalt. Siffrorna speglar inte nuläget.' },
     none: { label: 'Inget bokslut', note: 'Det finns inget inlämnat bokslut i källan.' },
 }

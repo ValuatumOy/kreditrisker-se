@@ -35,12 +35,23 @@ const onlySynthetic = site.synthetic && site.rows.every((row) => row.syn)
             <a href="https://vardefulla-datamangder.bolagsverket.se/arsredovisningar/">veckopaket med digitala årsredovisningar</a>.
         </p>
 
+        <p>
+            Vi hämtar uppgifter om pågående konkurser, likvidationer, företagsrekonstruktioner och avregistreringar ur
+            <a href="https://bolagsverket.se/apierochoppnadata/nedladdningsbarafiler.2517.html">Bolagsverkets företagsregister</a>.
+            Vi kan därför uppdatera företagets status även när det saknas ett nytt bokslut.
+            Om ett tidigare förfarande har försvunnit ur registret och vi saknar besked om vad som hänt visar vi ”Okänd status”.
+        </p>
         <h2 id="bransch">Bransch och kommun</h2>
         <p>
             Bransch (SNI 2025) och säteskommun följer företagsuppgifterna vi får in. Vi kan också hämta kommunen ur årsredovisningen när den går att fastställa.
             För att visas på en bransch- eller kommunlista behöver företaget ha uppgift om bransch respektive säteskommun.
         </p>
 
+        <p>
+            I <a href="/branschjamforelse/">jämförelsen av rörelsemarginaler</a> använder vi SCB:s branschnyckeltal för 2025.
+            På företagssidorna visar vi jämförelsen när bokslutet omfattar hela kalenderåret 2025 och det finns en grupp med samma
+            femsiffriga SNI-kod och motsvarande antal anställda. Du kan se hur många företag som ingår i gruppen.
+        </p>
         <h2 id="valuatum">Valuatum</h2>
         <p>
             Nyckeltal räknar Valuatum fram ur bokslutet med <a href="/metod/">publicerade formler</a>. I rapporterna används samma kreditriskmodell som i Finland.

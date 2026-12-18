@@ -13,7 +13,7 @@ import { buildSite, type IndexRow } from '../src/lib/publish.ts'
 import { companyContentRevision, hasNewFinancialComparison } from '../src/lib/content-revision.ts'
 import { pageIndexable } from '../src/lib/seo.ts'
 import { companyChunks, sitemapIndex, urlset } from '../src/lib/sitemap.ts'
-import { readParams } from '../src/lib/valuatum/params.ts'
+import { PROFILE_REVISION, readParams } from '../src/lib/valuatum/params.ts'
 
 if (process.env.SE_COMPANY_SITEMAP !== 'verified') throw new Error('Company sitemap verification requires SE_COMPANY_SITEMAP=verified')
 if (!process.env.SE_INDEX_IN || !process.env.BUILD_STATIC_PARAMS_FILE) throw new Error('Company sitemap verification requires the previous index and selected batch')
@@ -40,6 +40,7 @@ for (const page of pages) {
     verifyCompanyHtml(fs.readFileSync(path.join(dist, page.path, 'index.html'), 'utf8'), SITE.origin + page.path, indexable)
     if (!revisions.has(row.o)) throw new Error(`Rendered company is outside selected batch: ${row.o}`)
     row.rv = revisions.get(row.o)!
+    if (process.env.SE_COMPANY_REGISTRY) row.tpl = PROFILE_REVISION
     const copy = INDEXING_PILOT_ORGNRS.has(row.o) ? companyPilotCopy(page, rows) : null
     const margin = companyMarginPilotCopy(row, rows, SITE.asOf)
     const pilotSummary = [copy?.lead, copy?.comparison, margin].filter(Boolean).join(' ') || undefined
@@ -48,7 +49,8 @@ for (const page of pages) {
     const fallbackDate = old?.lm ?? old?.per?.filedAt ?? old?.im ?? row.per?.filedAt ?? row.im
     const samePeriod = old?.per?.start === row.per?.start && old?.per?.end === row.per?.end
         && old?.per?.months === row.per?.months && old?.per?.inferredDates === row.per?.inferredDates
-    row.lm = old?.ch === revision || (old && !old.ch && samePeriod && !pilotSummary && !hasNewFinancialComparison(page)) ? fallbackDate : SITE.asOf
+    const sameStatus = old?.st === row.st && old?.ss === row.ss
+    row.lm = old?.ch === revision || (old && !old.ch && samePeriod && sameStatus && !pilotSummary && !hasNewFinancialComparison(page)) ? fallbackDate : SITE.asOf
     row.ch = revision
     delete row.sm
     if (indexable) row.sm = true

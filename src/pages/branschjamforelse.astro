@@ -1,0 +1,182 @@
+---
+import Page from '../layouts/Page.astro'
+import sectors from '../data/scb-margins-2025.json'
+import examples from '../data/scb-examples-2025.json'
+import ScbSectorTable from '../components/ScbSectorTable.astro'
+import { scbSector } from '../lib/scb.ts'
+---
+<Page title="Jämför rörelsemarginalen" description="Jämför rörelsemarginalen med lika stora företag i 653 svenska branscher. SCB:s branschnyckeltal 2025, med median och kvartiler." path="/branschjamforelse/" lede="Hur ligger företaget till jämfört med lika stora företag i samma bransch? Välj ett bokslut eller fyll i egna siffror för 2025.">
+<div class="scb-tool">
+<section class="work" aria-label="Räkna ut och jämför rörelsemarginal">
+<div class="inputs"><div class="field"><div class="between"><label for="preset">Bokslut 2025</label><button class="plain" id="clear" type="button">Egna siffror</button></div><select id="preset"><option value="">Egna siffror</option></select></div>
+<div class="field"><label for="sector">Bransch eller SNI-kod</label><input id="sector" list="options" type="search" autocomplete="off" placeholder="Sök på bransch eller kod" spellcheck="false"><datalist id="options"></datalist></div>
+<div class="field"><label for="band">Antal anställda</label><select id="band"></select></div>
+<div class="money"><div class="field"><label for="sales">Nettoomsättning, kr</label><input type="text" inputmode="decimal" id="sales" autocomplete="off" maxlength="24" placeholder="0"></div><div class="field"><label for="ebit">Rörelseresultat, kr</label><input type="text" inputmode="text" id="ebit" autocomplete="off" maxlength="24" placeholder="0"></div></div>
+<div class="help" id="docs"><a id="annual" target="_blank" rel="noopener noreferrer">Öppna årsredovisningen</a><a id="profile" target="_blank" rel="noopener noreferrer">Visa företaget</a></div>
+<p class="under" id="privacy" hidden>Siffrorna stannar i din webbläsare.</p></div>
+<div class="output" aria-live="polite" aria-atomic="true">
+<h2 id="activity">Byggnadssnickeriarbeten</h2><p class="muted" id="desc">1–4 anställda · 5 377 företag · 2025</p><p id="warning" hidden></p>
+<div id="result"><p class="metric" id="value"><b id="actual">1,7 %</b><span id="gap">3,3 procentenheter under medianen</span></p>
+<div id="visual"><div class="plot" aria-hidden="true"><div class="scale" id="axis"><div class="midline"></div><div class="range"></div><div class="median"></div><div class="point"></div></div><div class="ticks" id="ticks"></div></div>
+<div class="legend"><span><i class="gold"></i><span id="pointTitle">Företaget</span></span><span><i class="white"></i><span id="midTitle">Median</span></span><span><i class="leaf"></i>Mellersta hälften</span></div></div>
+<div class="explain" id="comparison">OFFO BYGG AB hade en rörelsemarginal på 1,7 %. Bland 5 377 byggnadssnickeriföretag med 1–4 anställda var medianen 5,0 %. Hälften av företagen låg mellan 0,2 och 11,9 %.</div></div>
+</div></section>
+<noscript><p>Slå på JavaScript för att räkna på egna siffror.</p><ScbSectorTable sector={scbSector('43320')!} /></noscript><p class="site-note">Jämförelsen bygger på SCB:s uppgifter för 653 branscher år 2025. Du kan jämföra företag med minst 10 000 kr i nettoomsättning.</p>
+<section class="tablearea" id="storlek"><div class="resulttitle"><h3 id="tabletitle">Rörelsemarginal efter storlek</h3><button class="export" id="save" type="button"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Hämta tabell (CSV)</button></div>
+<table class="tabs" aria-labelledby="tabletitle"><thead><tr><th scope="col">Anställda</th><th scope="col">Företag</th><th scope="col"><span class="wide">Nedre kvartil</span><span class="compact">Q1</span></th><th scope="col">Median</th><th scope="col"><span class="wide">Övre kvartil</span><span class="compact">Q3</span></th><th scope="col" class="mini">Mellersta hälften</th></tr></thead><tbody id="grid"></tbody></table>
+<p class="under helper">Välj en rad för att byta jämförelsegrupp. Mellan den nedre kvartilen (Q1) och den övre (Q3) ligger hälften av företagen.</p></section>
+<p><a href="/guider/rorelsemarginal-efter-storlek/">Hur bra är en rörelsemarginal på 10 procent?</a> Se hur jämförelsen ändras när företaget går från fyra till fem anställda.</p>
+<details id="metod"><summary>Källor och metod</summary>
+<p>Rörelsemarginalen är rörelseresultatet delat med nettoomsättningen, i procent. Hämta båda beloppen ur samma resultaträkning för 2025. En negativ marginal innebär att verksamheten gick med förlust före finansiella poster och skatt.</p>
+<p>Vi använder SCB:s <a href="https://www.statistikdatabasen.scb.se/pxweb/sv/ssd/START__NV__NV0109__NV0109O/BNT01SNI2025/" target="_blank" rel="noopener noreferrer">tabell över branschnyckeltal 2025</a>, publicerad den 11 november 2026. Vi visar de femsiffriga SNI-koder i Kreditriskers urval där SCB redovisar alla tre kvartilerna för branschen. Varje grupp som visas innehåller minst tio företag.</p>
+<p>SCB:s underlag omfattar aktiebolag och ekonomiska föreningar med verksamhet under året och minst 10 000 kr i omsättning. Finansiella företag ingår inte. Varje företag väger lika mycket. Medianen är det mittersta värdet. Skillnader i ägarnas löneuttag och hur företagen drivs kan påverka resultatet.</p>
+<p>De fyra boksluten avser kalenderåret 2025. Underlaget är bolagens årsredovisningar hos Bolagsverket, hämtade via Valuatum och jämförda med kopior hos Öppna bolag. Länkarna vid bokslutet leder till originaluppgifterna. <a href="https://www.scb.se/vara-tjanster/oppna-data/branschnyckeltal/" target="_blank" rel="noopener noreferrer">Läs hur SCB räknar</a>.</p></details>
+
+</div>
+</Page>
+<script is:inline define:vars={{ sectors, examples }}>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const fmt=(v,k=1)=>new Intl.NumberFormat('sv-SE',{minimumFractionDigits:k,maximumFractionDigits:k}).format(v);
+const percent=v=>fmt(v)+' %', money=v=>fmt(v,0)+' kr', rank=(v)=>Math.round(v*10)/10;
+const code=x=>x.slice(0,2)+'.'+x.slice(2);
+const groups=['Alla','0','1–4','5–9','10–19','20–49','50–99','100–199','200–499','500+'];
+const field=(id,text)=>{$(id).textContent=text};
+const captions=new Map();
+const label=x=>code(x)+' '+sectors[x].name;
+const ranges=i=>i==='0'?'Alla storlekar':groups[+i]+' anställda';
+const tsv=Object.keys(sectors).sort((a,b)=>sectors[a].name.localeCompare(sectors[b].name,'sv'));
+for(const x of tsv){
+ const option=new Option(label(x),label(x));
+ $('options').append(option);
+ for(const q of [label(x),x,code(x),sectors[x].name])captions.set(q.toLocaleLowerCase('sv-SE'),x);
+}
+examples.forEach((v,i)=>$('preset').add(new Option(v[0],String(i))));
+let current='',chosen='',band='2';
+function source(id){
+ chosen=id;
+ $('preset').value=id;
+ const active=id!=='';
+ $('docs').hidden=!active;$('privacy').hidden=active;
+ if(active){$('profile').href=examples[id][5];$('annual').href=examples[id][6]}
+}
+function changeCompany(id){
+ source(id);
+ if(id===''){
+  $('sales').value='';$('ebit').value='';$('sales').focus();
+ }else{
+  const [,s,k,rev,profit]=examples[id];
+  current=s;band=String(k);$('sector').value=label(s);
+  $('sales').value=fmt(rev,0);$('ebit').value=fmt(profit,0);
+ }
+ updateSectors();
+}
+function updateSectors(){
+ const x=captions.get($('sector').value.trim().toLocaleLowerCase('sv-SE'));
+ current=x||'';
+ $('band').replaceChildren();$('band').disabled=!x;
+ if(!x){$('band').add(new Option('Välj en bransch först',''));paint();return}
+ const options=sectors[x].rows;
+ for(const i of Object.keys(options))$('band').add(new Option(ranges(i),i));
+ if(!options[band])band='0';
+ $('band').value=band;paint();
+}
+function parseAmount(id){
+ const raw=$(id).value.trim().replaceAll('−','-');
+ if(!/^-?(?:\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d+)(?:[,.]\d{1,2})?$/.test(raw))return NaN;
+ const n=Number(raw.replace(/\s/g,'').replace(',','.'));
+ return Number.isFinite(n)&&Math.abs(n)<1e15?n:NaN;
+}
+function table(g){
+ $('grid').replaceChildren();field('tabletitle','Rörelsemarginal efter storlek');
+ const rows=Object.entries(g.rows);
+ const min=Math.min(...rows.map(([,v])=>v[1]),0);
+ const max=Math.max(...rows.map(([,v])=>v[3]),1);
+ const pos=x=>100*(x-min)/(max-min)+'%';
+ for(const [k,[n,lo,mid,hi]] of rows){
+  const tr=document.createElement('tr');if(k===band)tr.className='chosen';
+  const hd=document.createElement('th');hd.scope='row';
+  const b=document.createElement('button');b.type='button';b.textContent=groups[k];b.setAttribute('aria-label','Jämför med gruppen '+ranges(k).toLocaleLowerCase('sv-SE'));b.setAttribute('aria-pressed',String(k===band));b.dataset.k=k;
+  b.onclick=()=>{band=k;$('band').value=k;paint();$('activity').scrollIntoView({block:'center'});$('activity').setAttribute('tabindex','-1');$('activity').focus({preventScroll:true})};
+  tr.onclick=e=>{if(!e.target.closest('button'))b.click()};hd.append(b);tr.append(hd);
+  for(const s of [fmt(n,0),percent(lo),percent(mid),percent(hi)]){const d=document.createElement('td');d.textContent=s;tr.append(d)}
+  const w=document.createElement('td');w.className='mini';w.setAttribute('aria-hidden','true');
+  w.style.setProperty('--l',pos(lo));w.style.setProperty('--w',100*(hi-lo)/(max-min)+'%');w.style.setProperty('--m',pos(mid));w.innerHTML='<div><b></b><i></i></div>';tr.append(w);$('grid').append(tr);
+ }
+}
+function draw(x,l,m,h){
+ const mn=Math.min(x,l,0),mx=Math.max(x,h,0),spread=Math.max(mx-mn,0.2);
+ const unit=Math.pow(10,Math.floor(Math.log10(spread/4)));
+ const step=[1,2,2.5,5,10].map(v=>v*unit).find(v=>v>=spread/4)||10*unit;
+ const left=Math.floor(mn/step)*step,right=Math.max(left+step,Math.ceil(mx/step)*step);
+ const span=right-left;
+ const place=v=>100*(v-left)/span+'%';
+ for(const [k,v] of [['a',l],['b',h],['mid',m],['point',x]])$('axis').style.setProperty('--'+k,place(v));
+ $('ticks').replaceChildren();
+ const n=Math.round(span/step);
+ for(let i=0;i<=n;i++){
+  const t=document.createElement('span'),v=left+i*step;
+  t.textContent=fmt(Math.abs(v)<1e-8?0:v,Number.isInteger(step)?0:step<.1?2:1)+' %';t.style.left=(i*100/n)+'%';$('ticks').append(t);
+ }
+}
+function warn(text){
+ $('result').hidden=true;$('warning').hidden=false;field('warning',text);
+}
+function paint(){
+ const g=sectors[current];$('storlek').hidden=!g;
+ if(!g){field('activity','Sök bland 653 branscher');field('desc','');warn('Välj en bransch i listan eller ange en femsiffrig SNI-kod, till exempel 43320.');return}
+ table(g);
+ const [n,l,m,h]=g.rows[band],rev=parseAmount('sales'),ebit=parseAmount('ebit');
+ const cn=chosen!==''?examples[chosen][0]:'Företaget';
+ field('activity',g.name);field('desc',ranges(band)+' · '+fmt(n,0)+' företag · 2025');
+ if(!Number.isFinite(rev)||!Number.isFinite(ebit)){warn('Ange nettoomsättning och rörelseresultat i kronor, med högst två decimaler.');return}
+ if(rev<10000){warn('Ange en nettoomsättning på minst 10 000 kr för att jämföra med SCB:s urval.');return}
+ const ratio=100*ebit/rev,d=rank(ratio)-m,gap=Math.abs(d);
+ $('warning').hidden=true;$('result').hidden=false;
+ $('value').classList.toggle('big',Math.abs(ratio)>=1000);
+ field('actual',percent(ratio));
+ field('gap',gap<.05?'I nivå med medianen':fmt(gap)+' '+(Math.abs(gap-1)<.01?'procentenhet':'procentenheter')+(d>0?' över':' under')+' medianen');
+ field('pointTitle',cn);field('midTitle','Median '+percent(m));
+ let intro='Hälften av företagen hade en rörelsemarginal mellan '+percent(l)+' och '+percent(h)+'.';
+ let conclusion=rank(ratio)<l?cn+' låg under den nedre kvartilen.':rank(ratio)>h?cn+' låg över den övre kvartilen.':cn+' låg inom det intervallet.';
+ if(chosen!=='') {
+  const size=examples[chosen][2];
+  if(String(size)!==band&&band!=='0')conclusion+=' Bolagets egen storleksklass är '+ranges(String(size))+'.';
+ }
+ const extreme=Math.abs(ratio)>100||Math.abs(l)>100||Math.abs(h)>100;
+ $('visual').hidden=extreme;
+ if(extreme)intro=cn+' hade ett rörelseresultat på '+money(ebit)+' och en nettoomsättning på '+money(rev)+'. Medianen var '+percent(m)+'. '+intro;
+ else draw(ratio,l,m,h);
+ field('comparison',intro+' '+conclusion);
+}
+$('preset').onchange=e=>changeCompany(e.target.value);
+$('clear').onclick=()=>changeCompany('');
+$('sector').onfocus=e=>e.target.select();
+$('sector').oninput=()=>{source('');updateSectors()};
+$('sector').onchange=()=>{if(current)$('sector').value=label(current)};
+$('band').onchange=e=>{band=e.target.value;paint()};
+for(const id of ['sales','ebit']){
+ $(id).oninput=()=>{source('');paint()};
+ $(id).onblur=()=>{const v=parseAmount(id);if(Number.isFinite(v))$(id).value=fmt(v,Number.isInteger(v)?0:2)};
+}
+
+$('save').onclick=()=>{
+ if(!current)return;
+ const g=sectors[current],head=['År','SNI 2025','Bransch','Anställda','Antal företag','Nedre kvartil (%)','Median (%)','Övre kvartil (%)','Källa'];
+ const body=Object.entries(g.rows).map(([k,[n,l,m,h]])=>[2025,code(current),g.name,groups[k],n,...[l,m,h].map(v=>fmt(v)),'SCB, Branschnyckeltal 2025, TAB7067']);
+ const csv=[head,...body].map(row=>row.map(field=>'"'+String(field).replaceAll('"','""')+'"').join(';')).join('\r\n');
+ const href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=href;a.download='SCB-rorelsemarginal-'+current+'-2025.csv';a.click();setTimeout(()=>URL.revokeObjectURL(href),3000);
+};
+changeCompany('0');
+const initialSni = new URLSearchParams(location.search).get('sni');
+if(initialSni && sectors[initialSni]){source('');$('sales').value='';$('ebit').value='';$('sector').value=label(initialSni);updateSectors()}
+
+</script>
+<style is:global>
+.scb-tool{--ink:#0f211a;--sub:#485e54;--green:#1d5c45;--line:#c9d4cc;--dark:#102d23;--gold:#ffce77;--mint:#9ed5b0;color-scheme:light}.scb-tool *{box-sizing:border-box}.scb-tool{margin:0;color:var(--ink);font:440 16px/1.48 InterT,system-ui,sans-serif;background:#eceee9;font-variant-numeric:tabular-nums}.scb-tool a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}.scb-tool button,.scb-tool a,.scb-tool input,.scb-tool select,.scb-tool summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.scb-tool select,.scb-tool button,.scb-tool summary{cursor:pointer;user-select:none}.scb-tool a:active,.scb-tool button:active,.scb-tool summary:active{opacity:.64}.scb-tool a:focus-visible,.scb-tool summary:focus-visible,.scb-tool select:focus-visible,.scb-tool button:focus-visible,.scb-tool input:focus-visible{outline:3px solid #977219;outline-offset:3px}.scb-tool .wrap{width:min(1124px,92%);margin:auto}.scb-tool header,.scb-tool .logo,.scb-tool .hlinks,.scb-tool .between,.scb-tool footer,.scb-tool .metric{display:flex;align-items:center;justify-content:space-between;gap:16px}.scb-tool header{height:76px;border-bottom:1px solid var(--line)}.scb-tool .logo{gap:9px;color:var(--ink);font-size:23px;font-weight:720;letter-spacing:-.8px;text-decoration:none}.scb-tool .logo svg{width:26px;height:26px}.scb-tool .hlinks{gap:26px;font-size:14px}.scb-tool .hlinks a{text-decoration:none}.scb-tool .intro{padding:42px 0 30px}.scb-tool h1,.scb-tool h2,.scb-tool h3,.scb-tool p{margin:0}.scb-tool h1{font-size:clamp(35px,4.4vw,56px);font-weight:490;line-height:1.04;letter-spacing:-.045em;text-wrap:balance}.scb-tool .intro p{font-size:clamp(16px,1.55vw,19px);margin-top:14px;color:var(--sub)}.scb-tool .work{display:grid;grid-template-columns:40% 60%;isolation:isolate;border-radius:16px;box-shadow:0 12px 26px -22px #153d29a6;background:#fbfcf9}.scb-tool .inputs{padding:28px 30px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:18px;border:1px solid var(--line);border-right:none;border-radius:16px 0 0 16px}.scb-tool .field{min-width:0}.scb-tool .money{display:grid;grid-template-columns:1fr 1fr;gap:14px}.scb-tool .between{align-items:baseline}.scb-tool input[type=search]:not(:focus){text-overflow:ellipsis}.scb-tool label,.scb-tool .label{display:block;color:#264437;font-size:14px;font-weight:600;margin-bottom:6px;line-height:1.35}.scb-tool .under{font-size:13px;font-weight:500;line-height:1.45;color:var(--sub)}.scb-tool .under a{color:inherit}.scb-tool input,.scb-tool select{width:100%;height:46px;font:inherit;font-weight:480;font-size:16px;color:var(--ink);border:1px solid #b1c2b5;border-radius:5px;background:#fff;padding:0 12px;min-width:0;font-variant-numeric:tabular-nums}.scb-tool select{padding-right:33px;text-overflow:ellipsis;appearance:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%231d5c45' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 12px center;background-size:16px;background-repeat:no-repeat}.scb-tool .help{margin-top:-2px;display:flex;align-items:center;gap:16px;min-height:20px;flex-wrap:wrap;font-size:14px}.scb-tool .help a{font-weight:550}.scb-tool .plain{font:inherit;font-size:13px;color:var(--green);padding:3px 0 1px;border:none;border-bottom:1px solid currentColor;background:none;margin-top:-3px}.scb-tool .output{padding:32px 38px 28px;color:#f5fbf7;background:var(--dark);border-radius:0 16px 16px 0;min-width:0;display:flex;flex-direction:column;justify-content:center}.scb-tool .output h2{font-weight:530;font-size:clamp(20px,2.1vw,27px);line-height:1.19;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:pretty}.scb-tool .output p.muted{color:#bbd1c5;font-size:15px;margin-top:8px}.scb-tool .metric{justify-content:flex-start;align-items:center;gap:24px;margin-top:23px}.scb-tool .metric b{font-size:clamp(45px,5vw,68px);font-weight:510;line-height:1;letter-spacing:-.045em;white-space:nowrap;color:var(--gold)}.scb-tool .metric span{max-width:23ch;font-size:16px;color:#f5fbf7;text-wrap:pretty}.scb-tool .metric.big b{font-size:clamp(28px,3vw,42px);white-space:normal;overflow-wrap:anywhere}.scb-tool .plot{margin:29px 0 14px;padding:0 8px;position:relative}.scb-tool .scale{height:32px;position:relative}.scb-tool .midline{position:absolute;height:2px;top:15px;left:0;right:0;background:#719383}.scb-tool .range{position:absolute;height:15px;top:8px;left:var(--a);right:calc(100% - var(--b));background:var(--mint);border-radius:2px}.scb-tool .median{position:absolute;height:31px;width:3px;top:0;left:var(--mid);transform:translateX(-1.5px);background:white;box-shadow:0 0 0 1px var(--dark)}.scb-tool .point{position:absolute;width:18px;height:18px;border:3px solid var(--dark);box-shadow:0 0 0 1px var(--gold);background:var(--gold);border-radius:50%;top:7px;left:var(--point);transform:translateX(-50%)}.scb-tool .ticks{height:21px;position:relative;margin-top:5px;color:#b9d1c4;font-size:12px}.scb-tool .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}.scb-tool .ticks span:first-child{transform:none}.scb-tool .ticks span:last-child{transform:translateX(-100%)}.scb-tool .legend{display:flex;gap:8px 20px;flex-wrap:wrap;line-height:1.15;font-size:13px;color:#dcece3;margin-top:4px}.scb-tool .legend>span{display:flex;align-items:center;gap:8px}.scb-tool .legend i{display:inline-block;flex-shrink:0}.scb-tool .gold{background:var(--gold);width:10px;height:10px;border-radius:50%}.scb-tool .leaf{width:19px;height:9px;background:var(--mint)}.scb-tool .white{width:2px;height:14px;background:white}.scb-tool .explain{padding-top:17px;border-top:1px solid #436555;margin-top:21px;color:#eef6f1;line-height:1.5;font-size:16px;max-width:62ch}.scb-tool .explain strong{font-weight:660}.scb-tool #warning{padding:24px 0;font-size:19px;color:var(--gold);max-width:44ch}.scb-tool .resulttitle{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.scb-tool h3{font-size:clamp(24px,2.4vw,30px);letter-spacing:-.025em;font-weight:550;line-height:1.18}.scb-tool .tablearea{margin:46px 0 29px}.scb-tool .tabs{border-collapse:collapse;width:100%;font-size:15px}.scb-tool .tabs td,.scb-tool .tabs th{padding:13px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.scb-tool .tabs th:first-child{text-align:left}.scb-tool .tabs th{font-weight:490}.scb-tool .tabs th:first-child{padding-left:14px}.scb-tool .tabs td:last-child,.scb-tool .tabs th:last-child{padding-right:14px}.scb-tool .tabs td:nth-child(4),.scb-tool .tabs thead th:nth-child(4){font-weight:680}.scb-tool .tabs thead th{color:var(--sub);padding-top:22px;font-size:14px;vertical-align:bottom}.scb-tool .tabs tbody tr{cursor:pointer}.scb-tool .tabs tr.chosen{background:#d4e5d9;color:#123e2d}.scb-tool .tabs tr.chosen th{font-weight:670}.scb-tool .tabs th button{font:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#8baba0;background:none;color:inherit;padding:0;border:none;text-align:left}.scb-tool .tabs th button[aria-pressed=true]{text-decoration:none}.scb-tool .mini{position:relative;width:24%;min-width:90px}.scb-tool .mini div{height:1px;background:#b9c9bf;position:relative}.scb-tool .mini b,.scb-tool .mini i{position:absolute;top:-4px;height:9px;background:#77a68a;border-radius:1px;left:var(--l);width:var(--w)}.scb-tool .mini i{width:2px;left:var(--m);top:-8px;height:17px;background:#123d2e}.scb-tool .helper{margin-top:13px}.scb-tool .export{display:flex;gap:8px;align-items:center;background:transparent;border:1px solid #96b1a1;color:var(--green);border-radius:5px;padding:9px 13px;font:inherit;font-size:14px;font-weight:570}.scb-tool .export svg{width:17px;height:17px}.scb-tool details{border-top:1px solid var(--line);padding:20px 0}.scb-tool summary{font-size:18px;font-weight:570}.scb-tool details p{max-width:80ch;color:var(--sub);margin-top:12px;font-size:15px}.scb-tool footer{margin-top:16px;padding:23px 0 38px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);flex-wrap:wrap}.scb-tool footer a{color:inherit}.scb-tool [hidden]{display:none!important}.scb-tool .compact{display:none}.scb-tool .tablearea .under{font-size:14px}.scb-tool .site-note{color:var(--sub);padding-top:15px;line-height:1.45;font-size:14px}@media (hover:hover) and (pointer:fine){.scb-tool a:hover,.scb-tool button:hover{color:#603f04}.scb-tool .tabs tbody tr:not(.chosen):hover{background:#e2ebe3}.scb-tool .export:hover{background:#d6e5d9}.scb-tool .tabs th button:hover{text-decoration-color:var(--green)}.scb-tool input:hover,.scb-tool select:hover{border-color:var(--green)}}@media(max-width:945px){.scb-tool .work{grid-template-columns:44% 56%}.scb-tool .output,.scb-tool .inputs{padding:24px}.scb-tool .metric{gap:16px}.scb-tool .mini{display:none}.scb-tool .metric span{font-size:15px}.scb-tool .intro{padding-top:32px}.scb-tool .money{gap:8px}.scb-tool .money input{padding:0 8px}.scb-tool .inputs{gap:17px}}@media(max-width:720px){.scb-tool .wrap{width:min(100% - 32px,560px)}.scb-tool .work{display:block}.scb-tool .inputs,.scb-tool .output{padding:22px 18px}.scb-tool .output{border-radius:0 0 13px 13px}.scb-tool .inputs{border:1px solid var(--line);border-bottom:none;border-radius:13px 13px 0 0;gap:14px}.scb-tool .intro{padding:26px 0 22px}.scb-tool .intro p{margin-top:12px}.scb-tool .logo{font-size:20px;gap:6px}.scb-tool .logo svg{width:21px;height:21px}.scb-tool header{height:60px}.scb-tool .hlinks{gap:15px}.scb-tool .hlinks a:first-child{display:none}.scb-tool .metric{margin-top:22px;gap:15px;flex-wrap:wrap}.scb-tool .metric b{font-size:46px}.scb-tool .metric span{max-width:22ch}.scb-tool .legend{gap:8px 14px;font-size:12px}.scb-tool .resulttitle{gap:14px}.scb-tool .tablearea{margin:30px 0 23px}.scb-tool .tabs td,.scb-tool .tabs th,.scb-tool .tabs thead th{font-size:13px;padding:12px 4px;line-height:1.4}.scb-tool .tabs th:first-child{padding-left:5px}.scb-tool .tabs td:last-child,.scb-tool .tabs th:last-child{padding-right:5px}.scb-tool .compact{display:inline}.scb-tool .wide{display:none}.scb-tool .tabs .mini{display:none}.scb-tool .money label{font-size:13px}.scb-tool .output .muted{font-size:14px}.scb-tool .help{font-size:13px}.scb-tool .explain{font-size:15px}}@media(max-width:410px){.scb-tool .money{grid-template-columns:1fr 1fr}.scb-tool .money label{font-size:12px}.scb-tool .inputs{padding:18px 14px}.scb-tool .metric{gap:8px 18px}.scb-tool .metric b{font-size:42px}.scb-tool .metric span{max-width:19ch;font-size:14px}.scb-tool .tabs td,.scb-tool .tabs th,.scb-tool .tabs thead th{font-size:12px;padding:11px 2px}.scb-tool .legend{gap:9px}.scb-tool .legend>span{gap:5px}.scb-tool .output{padding:23px 14px}.scb-tool .help{gap:12px}.scb-tool .output h2{font-size:20px}.scb-tool .hlinks a{font-size:13px}.scb-tool .tabs th:first-child{padding-left:4px}.scb-tool .tablearea{overflow-wrap:anywhere}.scb-tool .tabs tr{font-size:12px}.scb-tool .tabs th button{white-space:normal}}@media print{.scb-tool{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.scb-tool .wrap{width:100%}.scb-tool .hlinks,.scb-tool .export,.scb-tool .plain{display:none}.scb-tool header{height:48px}.scb-tool .intro{padding:18px 0}.scb-tool h1{font-size:32px}.scb-tool .work{display:grid;grid-template-columns:43% 57%;box-shadow:none}.scb-tool .inputs,.scb-tool .output{padding:17px}.scb-tool .output{border-radius:0 12px 12px 0}.scb-tool .inputs{gap:8px}.scb-tool .tablearea{margin:23px 0 10px}.scb-tool .tabs td,.scb-tool .tabs th{padding:6px}.scb-tool .site-note{font-size:12px}.scb-tool summary{font-size:15px}.scb-tool details{padding:10px 0}.scb-tool footer{margin-top:8px;padding:10px 0}.scb-tool .metric b{font-size:36px}.scb-tool .metric{margin-top:14px}.scb-tool .plot{margin-top:14px}.scb-tool input,.scb-tool select{height:33px;font-size:13px}}
+
+.scb-tool{font-family:var(--sans);font-variant-numeric:tabular-nums;background:none;padding:0}.scb-tool .intro{padding-top:0}.scb-tool .money input{font-family:inherit}.scb-tool #actual{font-weight:500}.scb-tool .work{margin-top:0}
+
+</style>

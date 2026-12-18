@@ -1,0 +1,27 @@
+---
+import { SCB_SOURCE, type ScbComparison } from '../lib/scb.ts'
+interface Props { data: ScbComparison }
+const { data } = Astro.props
+const { band, margin } = data
+const pct = (n: number) => n.toLocaleString('sv-SE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const kr = (n: number) => `${n.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} kr`
+const min = Math.min(0, margin, band.q1), max = Math.max(0, margin, band.q3)
+const span = Math.max(max-min, .01)
+const x = (n: number) => 25 + (n-min)/span*550
+const extreme = Math.max(Math.abs(margin), Math.abs(band.q1), Math.abs(band.q3)) > 1
+const where = margin < band.q1 ? 'låg under den nedre kvartilen' : margin > band.q3 ? 'låg över den övre kvartilen' : 'låg inom det intervallet'
+---
+<figure class="fig scb-comparison">
+    <p class="scb-group">{data.sector.name}, {band.label.toLowerCase()} · {band.n.toLocaleString('sv-SE')} företag · 2025</p>
+    <p class="scb-result"><strong>{pct(margin)}</strong><span>Median {pct(band.median)}</span></p>
+    {!extreme && <svg viewBox="0 0 600 90" class="scb-range" role="img" aria-label={`${data.name} ${pct(margin)}. Median ${pct(band.median)}. Hälften av företagen mellan ${pct(band.q1)} och ${pct(band.q3)}.`}>
+        <line x1="25" y1="30" x2="575" y2="30" stroke="var(--tone)" stroke-width="2"/>
+        <rect x={x(band.q1)} y="23" width={Math.max(1,x(band.q3)-x(band.q1))} height="14" fill="var(--blue-2)"/>
+        <line x1={x(band.median)} x2={x(band.median)} y1="12" y2="48" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx={x(margin)} cy="30" r="7" fill="var(--ochre)" stroke="var(--sheet)" stroke-width="2"/>
+        <text x="25" y="71" fill="var(--ink-2)">{pct(min)}</text><text x="575" y="71" text-anchor="end" fill="var(--ink-2)">{pct(max)}</text>
+    </svg>}
+    <p>{extreme && `${data.name} hade ett rörelseresultat på ${kr(data.profit)} och en nettoomsättning på ${kr(data.sales)}. `}Hälften av företagen hade en rörelsemarginal mellan {pct(band.q1)} och {pct(band.q3)}. {data.name} {where}.</p>
+    <figcaption class="fig__src">Vi jämför företagets bokslut för kalenderåret 2025 med SCB:s <a href={SCB_SOURCE}>branschnyckeltal för SNI {data.sector.code}</a>. Rörelsemarginalen är rörelseresultatet i procent av nettoomsättningen. <a href={`/branschjamforelse/?sni=${data.sector.code}`}>Jämför med andra storleksgrupper</a>.</figcaption>
+</figure>
+<style>.scb-comparison{padding:24px}.scb-group{color:var(--ink-2)}.scb-result{display:flex;align-items:baseline;gap:24px;margin-top:12px;flex-wrap:wrap}.scb-result strong{font-size:clamp(2rem,4vw,3rem);font-weight:500;letter-spacing:-.03em}.scb-range{width:100%;height:auto;max-height:105px;margin-block:12px}.scb-range text{font:14px var(--sans)}.fig__src{margin-top:18px}</style>

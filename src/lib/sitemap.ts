@@ -17,7 +17,7 @@ export interface SitemapUrl {
 
 export function staticUrls(site: Site): SitemapUrl[] {
     const pages = ['/', '/rapporter/', '/rapporter/bas/', '/rapporter/ai/', '/rapporter/exempel/', '/metod/', '/kallor/', '/fragor/', '/om/', '/guider/', '/guider/jamfor-tva-markforetag/', '/konkurser/om-konkurs/', ...GUIDES.map((g) => `/guider/${g.slug}/`)]
-    return pages.filter(() => isIndexable(false, site.synthetic)).map((path) => ({ path }))
+    return [...pages, '/branschjamforelse/', '/guider/rorelsemarginal-efter-storlek/'].filter(() => isIndexable(false, site.synthetic)).map((path) => ({ path }))
 }
 
 export function hubUrls(site: Site): SitemapUrl[] {

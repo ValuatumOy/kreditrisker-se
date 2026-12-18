@@ -5,9 +5,7 @@
 // One field to fill: COMPANIES. Every other parameter defaults to a production
 // run, so "Build with Parameters" -> type the org numbers -> Build is enough:
 //   build or rebuild companies  COMPANIES=556448-0282, 5565675906
-//   build new profiles          COMPANIES=new:1000
-//   scheduled weekly            bounded automatic legacy/changed + unpublished selection,
-//                               Wednesday 1-2 am Finnish time, after Monday's weekly import
+//   scheduled refresh          registry changes, updated filings, then older published pages
 //   manual changed build       COMPANIES empty: companies updated since SINCE
 //   everything                  COMPANIES=all
 //
@@ -36,14 +34,13 @@ pipeline {
     agent { label 'sweden-build' }
 
     options { disableConcurrentBuilds() } // the index state in STATE_URI is read and written by every run
-    // Weekly: Bolagsverket's weekly import starts on Monday at 5 am and takes about 8 hours.
-    triggers { cron('TZ=Europe/Helsinki\nH 1 * * 3') }
+    // Keep the 10k limit while working through the existing directory.
+    triggers { cron('TZ=Europe/Helsinki\nH 1 * * *') }
 
     parameters {
         text(name: 'COMPANIES', defaultValue: '', description: '''Organisationsnummer (with or without the hyphen) or model ids (fid), separated by commas, spaces or new lines. Example: 556448-0282, 5565675906. Only these pages are built and published. The run stops if one is not in the directory.
 Empty: companies updated since SINCE. "all": every company, up to the 10,000-row safety limit. A larger build requires a separately verified process.
-"new:1000": up to 1,000 companies with models available and no profile in the published index.
-"auto": the same bounded existing/new selection as the weekly schedule.
+"auto": refresh up to 10,000 existing profiles, starting with register changes and new accounts. Bulk expansion is paused.
 The fields below are already set for a production run; leave them as they are.''')
         string(name: 'SINCE', defaultValue: '24 hours ago', description: 'Empty COMPANIES only: include companies updated since this time (linux date syntax).')
         booleanParam(name: 'DEPLOY', defaultValue: true, description: 'Upload to S3, save the index state and update search. Off: list, fetch and build only (a test run).')
@@ -61,6 +58,8 @@ The fields below are already set for a production run; leave them as they are.''
         BUILD_STATIC_PARAMS_FILE = 'staticparams_batch.txt'
         BUILD_STATIC_PARAMS_FILE_ALL = 'staticparams.txt'
         SE_INDEX_IN = 'prev-index.jsonl'
+        SE_COMPANY_REGISTRY = 'registry.json'
+        SE_REGISTRY_QUEUE = 'registry-queue.txt'
         PUBLIC_VALUATUM_API_BASE_URL = 'https://sweden.valuatum.com'
         SECRET_VALUATUM_API_TOKEN = credentials('kreditrisker-se-api-token')
         SE_INDEXING = '1'
@@ -131,7 +130,8 @@ The fields below are already set for a production run; leave them as they are.''
                         --properties "$STATIC_PARAMS_PROPERTIES" \
                         --accounts "$SE_ACCOUNTS" \
                         "${since_args[@]}"
-                    node scripts/select-batch.ts
+                    python3 scripts/company-registry.py --index "$SE_INDEX_IN" --registry registry-bv.zip --download --output "$SE_COMPANY_REGISTRY" --companies "$SE_REGISTRY_QUEUE"
+                    NODE_OPTIONS=--max-old-space-size=6144 node scripts/select-batch.ts
                     echo "batch: $(wc -l < "$BUILD_STATIC_PARAMS_FILE") rows, directory: $(wc -l < "$BUILD_STATIC_PARAMS_FILE_ALL")"
                 '''
                 script {
@@ -152,7 +152,7 @@ The fields below are already set for a production run; leave them as they are.''
                 sh '''#!/bin/bash
                     set -e
                     rm -rf data/api-cache
-                    SE_API_REFRESH=1 npm run fetch
+                    NODE_OPTIONS=--max-old-space-size=6144 SE_API_REFRESH=1 npm run fetch
                     rm -rf data/api-cache
                 '''
                 script {

@@ -115,7 +115,9 @@ test('DOM wiring waits for bridge readiness, real intersection, foreground visib
     }
     const element = { closest: () => null, checkVisibility: () => true } as unknown as HTMLElement
     const exposure = observePriceExposure(element, 'order')
-    const enter = (visible: boolean) => intersect!([{ target: element, isIntersecting: visible, intersectionRatio: visible ? 1 : 0 } as IntersectionObserverEntry], {} as IntersectionObserver)
+    const rect = { x: 0, y: 0, top: 0, left: 0, bottom: 1, right: 1, width: 1, height: 1, toJSON: () => ({}) }
+    const enter = (visible: boolean) => intersect!([{ target: element, isIntersecting: visible, intersectionRatio: visible ? 1 : 0,
+        time: performance.now(), rootBounds: null, boundingClientRect: rect, intersectionRect: rect }], {} as IntersectionObserver)
     exposure.setOffer({ ...slots, unitAmount: 2900, currency: 'sek', taxBehavior: 'inclusive', expiresAt: 0, remainingMs: 300000, validUntil: performance.now() + 300000 })
     enter(true)
     consent = 'granted'

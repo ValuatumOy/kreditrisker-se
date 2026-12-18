@@ -1,0 +1,50 @@
+---
+import type { Site } from '../lib/publish.ts'
+import { scbSector, SCB_SOURCE } from '../lib/scb.ts'
+import { featuredCompanies } from '../lib/featured-companies.ts'
+interface Props { site: Site }
+const { site } = Astro.props
+const highlights = ['62100', '41000', '56110'].flatMap((code) => {
+    const sector = scbSector(code)
+    const hub = site.industries.find((h) => h.code === code && h.detail === 'SNI2025' && h.indexable)
+    const small = sector?.bands.find((band) => band.key === '2')
+    const larger = sector?.bands.find((band) => band.key === '5')
+    if (!sector || !hub || !small || !larger || site.synthetic) return []
+    return [{ sector, hub, small, larger, companies: featuredCompanies(hub.companies, site.byOrgnr).slice(0, 2) }]
+})
+const pct = (n: number) => new Intl.NumberFormat('sv-SE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)
+---
+{highlights.length > 0 && <section class="section industry-comparison">
+    <div class="shell">
+        <div class="section__head">
+            <h2>Hur skiljer sig lönsamheten mellan små och större företag?</h2>
+            <p>Här ser du medianen för rörelsemarginalen 2025 i tre branscher. <a href="/guider/rorelsemarginal-efter-storlek/">Så påverkar antalet anställda jämförelsen</a>.</p>
+        </div>
+        <div class="industry-comparison__grid">
+            {highlights.map(({ sector, hub, small, larger, companies }) => <article>
+                <h3><a href={`/branscher/${hub.slug}/`}>{hub.name}</a></h3>
+                <dl>
+                    <div><dt>1–4 anställda</dt><dd>{pct(small.median)}<span>{small.n.toLocaleString('sv-SE')} företag</span></dd></div>
+                    <div><dt>20–49 anställda</dt><dd>{pct(larger.median)}<span>{larger.n.toLocaleString('sv-SE')} företag</span></dd></div>
+                </dl>
+                {companies.length > 0 && <ul>{companies.map((row) => <li><a href={row.p}>{row.n}</a></li>)}</ul>}
+            </article>)}
+        </div>
+        <p class="industry-comparison__action"><a class="btn" href="/branschjamforelse/">Räkna på företagets rörelsemarginal</a></p>
+        <p class="small muted">Källa <a href={SCB_SOURCE}>SCB:s branschnyckeltal 2025</a>. Företagens rörelseresultat i procent av nettoomsättningen. Storleksgrupperna innehåller olika företag, så skillnaden visar inte vad som händer när ett enskilt företag växer.</p>
+    </div>
+</section>}
+<style>
+    .industry-comparison { background: var(--sheet); }
+    .industry-comparison__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+    article { border-top: 2px solid var(--forest); padding-top: 20px; }
+    h3 { font-size: var(--step-1); margin: 0 0 24px; }
+    h3 a { color: var(--ink); }
+    dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; }
+    dt { color: var(--ink-2); font-size: .875rem; }
+    dd { font-size: 2.2rem; letter-spacing: -.025em; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+    dd span { display: block; font-size: .875rem; color: var(--ink-2); letter-spacing: 0; }
+    ul { list-style: none; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 8px; }
+    .industry-comparison__action { margin: 32px 0 20px; }
+    @media (max-width: 760px) { .industry-comparison__grid { grid-template-columns: 1fr; } }
+</style>

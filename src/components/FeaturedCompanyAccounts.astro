@@ -1,0 +1,25 @@
+---
+import type { IndexRow } from '../lib/publish.ts'
+import { compactSek } from '../lib/format.ts'
+interface Props { companies: IndexRow[] }
+const { companies } = Astro.props
+const margin = (value: number) => new Intl.NumberFormat('sv-SE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)
+---
+{companies.length > 0 && <section class="featured-accounts">
+    <h2>Företag att jämföra i branschen</h2>
+    <ul>{companies.map((row) => <li>
+        <a href={row.p}>{row.n}</a>
+        <span>Bokslut 2025 · {row.emp} {row.emp === 1 ? 'anställd' : 'anställda'}</span>
+        <span>Nettoomsättning {compactSek({ status: 'derived', value: row.ns!, formula: 'index', inputs: [] }).text}</span>
+        <span>Rörelsemarginal {margin(row.om!)}</span>
+    </li>)}</ul>
+    <p class="small muted">Välj ett företag för att se bokslutet och jämföra marginalen med lika stora företag i branschen.</p>
+</section>}
+<style>
+    h2 { font-size: var(--step-2); margin-bottom: 16px; }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 20px 32px; }
+    li { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 5px; }
+    a { font-size: 1.125rem; font-weight: 550; }
+    span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    p { margin-top: 16px; }
+</style>

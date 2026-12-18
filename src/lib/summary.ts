@@ -74,10 +74,19 @@ export function summarize(c: PublishedCompany): string[] {
     const form = LEGAL_FORM_TEXT[r.legalForm].toLowerCase()
     const where = r.municipality ? ` i ${kommunName(r.municipality.name)}` : ''
     const industry = r.sni[0]
-    const what = industry ? ` Huvudbranschen är ${industry.label.toLowerCase()} (SNI ${industry.code}).` : ''
+    const ended = r.status.code === 'deregistered'
+    const verb = ended ? 'var' : 'är'
+    const what = industry ? ` Huvudbranschen ${verb} ${industry.label.toLowerCase()} (SNI ${industry.code}).` : ''
     const formText = r.legalForm === 'OTHER' ? 'registrerat' : `${form.endsWith('bolag') ? 'ett' : 'en'} ${form}`
-    out.push(`${r.name} är ${formText}${where}.${what}`)
-    if (r.status.code !== 'active' && r.status.code !== 'unknown') out.push(`Registrerad status: ${STATUS_TEXT[r.status.code].toLowerCase()}.`)
+    out.push(`${r.name} ${verb} ${formText}${where}.${what}`)
+    if (r.status.code !== 'active' && r.status.code !== 'unknown') {
+        const status = STATUS_TEXT[r.status.code].toLowerCase()
+        const since = r.status.since ? ` sedan ${date(r.status.since)}` : ''
+        if (ended) out.push(r.status.since ? `Företaget avregistrerades den ${date(r.status.since)}.` : 'Företaget är avregistrerat.')
+        else if (r.status.code === 'bankruptcy') out.push(`Företaget är i konkurs${since}.`)
+        else if (r.status.code === 'reconstruction') out.push(`Företaget genomgår en företagsrekonstruktion${since}.`)
+        else out.push(`Företaget är ${status}${since}.`)
+    }
 
     const [p, prior] = r.periods
     if (!p) {

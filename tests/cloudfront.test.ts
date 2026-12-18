@@ -26,6 +26,20 @@ test('company number redirects once to the same company profile after the origin
     }
 })
 
+test('historical company names redirect only within the same company, preserving query parameters', () => {
+    const response = load(siteResponseCode())
+    const target = '/foretag/5569089989/lmr-entreprenad-ab/'
+    const origin = { statusCode: 200, headers: { 'x-amz-website-redirect-location': { value: target } } }
+    for (const uri of ['/foretag/5569089989/old-ab/', '/foretag/5569089989/old-ab/index.html']) {
+        const result = response({ ...req(uri, { ref: 'company' }), response: structuredClone(origin) })
+        assert.equal(result.statusCode, 301)
+        assert.equal(result.headers.location.value, target + '?ref=company')
+    }
+    for (const uri of [target, target + 'index.html', '/foretag/5569089989/old/foo/', '/foretag/5594446980/old-ab/']) {
+        assert.equal(response({ ...req(uri), response: structuredClone(origin) }).statusCode, 200)
+    }
+})
+
 test('legacy aliases, invalid redirect metadata and other pages keep their origin response', () => {
     const response = load(siteResponseCode())
     const alias = '/foretag/5569089989/index.html'

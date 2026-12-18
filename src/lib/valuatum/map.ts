@@ -308,7 +308,7 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
             income,
             balance: values(BALANCE_VARS, UNIT, true),
             ratios: values(RATIO_VARS, 1, false),
-            employees: employees === undefined ? { status: 'missing', reason: 'not_in_source' } : { status: 'reported', value: Math.round(employees), source: src },
+            employees: employees === undefined || employees < 0 ? { status: 'missing', reason: 'not_in_source' } : { status: 'reported', value: employees, source: src },
         }
         if (periods.length === 0) peers = reportPeerValues(row, period)
         periods.push(period)

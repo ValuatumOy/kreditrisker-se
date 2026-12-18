@@ -16,7 +16,7 @@ const day = (iso: string) => date(new Date(iso).toLocaleDateString('sv-SE', { ti
     h1="Senast uppdaterade"
     description="Svenska företag vars bokslut och nyckeltal senast har uppdaterats, nyaste först."
     path="/senast-uppdaterade/"
-    lede="Företagen vars uppgifter senast har uppdaterats från Bolagsverket, nyaste först. Listan förnyas varje natt."
+    lede="Företagen vars uppgifter senast har uppdaterats från Bolagsverket, nyaste först. Nya uppgifter publiceras i omgångar."
     noindex={rows.length === 0 || site.synthetic}
 >
     <p class="rule small">

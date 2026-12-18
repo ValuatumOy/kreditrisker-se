@@ -329,6 +329,10 @@ test('employees use reported headcount and never a payroll-based estimate', () =
     const res = mapBundle(b, opts)
     assert.ok(res.ok)
     assert.equal(numeric(res.record.periods[0].employees), 193)
+    b.modeldata.dataMap['2025'].cr_employees = 0.5
+    const partTime = mapBundle(b, opts)
+    assert.ok(partTime.ok)
+    assert.equal(numeric(partTime.record.periods[0].employees), 0.5)
     assert.deepEqual(res.record.periods[1].employees, { status: 'missing', reason: 'not_in_source' })
     assert.doesNotMatch(summarize(publishCompany(res.record, undefined, '2026-10-21')).join(' '), /1[\s\u00a0]?984|1[\s\u00a0]?994/)
 })

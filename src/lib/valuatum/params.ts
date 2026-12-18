@@ -17,6 +17,37 @@ export interface Param {
 
 // A week of Bolagsverket filings is about 5,500 companies, so one weekly run covers it.
 export const AUTOMATIC_BATCH_SIZE = 10_000
+export const PROFILE_REVISION = 1
+
+/** Rebuild the published directory first. Never allocate spare capacity to new URLs. */
+export function refreshBatch(params: Param[], rows: Pick<IndexRow, 'o' | 'rv' | 'tpl' | 'sm' | 'up'>[], queue: string[], limit = AUTOMATIC_BATCH_SIZE): Param[] {
+    const previous = new Map(rows.map(row => [row.o, row]))
+    const available = new Map<string, Param>()
+    for (const p of params) {
+        if (p.orgnr && previous.has(p.orgnr) && !available.has(p.orgnr)) available.set(p.orgnr, p)
+    }
+    const urgent: Param[] = []
+    for (const org of new Set(queue)) {
+        const param = available.get(org)
+        if (!param) throw new Error(`Status update missing from directory: ${org}`)
+        urgent.push(param)
+        available.delete(org)
+    }
+    const changed: Param[] = [], published: Param[] = [], legacy: Param[] = []
+    for (const [org, param] of available) {
+        const row = previous.get(org)!
+        const revised = row.rv !== undefined ? row.rv !== (param.updatedAt ?? null)
+            : row.tpl === PROFILE_REVISION || (param.updatedAt && param.updatedAt !== row.up)
+        if (revised) changed.push(param)
+        else if (row.tpl !== PROFILE_REVISION) (row.sm ? published : legacy).push(param)
+    }
+    const selected = [...urgent, ...changed].slice(0, limit)
+    for (const cohort of [published, legacy]) {
+        if (selected.length >= limit) break
+        selected.push(...selectIndustryMix(cohort, limit - selected.length))
+    }
+    return selected
+}
 
 /** Reserve 80% for five-digit nonzero SNI codes, spread across two-digit divisions. */
 export function selectIndustryMix(params: Param[], limit: number, slot = Math.floor(Date.now() / 1_800_000)): Param[] {

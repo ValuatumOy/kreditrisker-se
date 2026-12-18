@@ -13,6 +13,8 @@ import Icon from '../../../../components/Icon.astro'
 import NightBand from '../../../../components/NightBand.astro'
 import KpiStrip from '../../../../components/KpiStrip.astro'
 import Benchmark from '../../../../components/Benchmark.astro'
+import ScbComparison from '../../../../components/ScbComparison.astro'
+import { scbComparison } from '../../../../lib/scb.ts'
 import { getSite } from '../../../../lib/store.ts'
 import { relatedCompanies, toRow, type Site } from '../../../../lib/publish.ts'
 import { benchmark } from '../../../../lib/peers.ts'
@@ -60,6 +62,7 @@ const industryHub = sni && site.industries.find((h) => h.code === sni.code)
 const kommunHub = r.municipality && site.municipalities.find((h) => h.code === r.municipality!.code)
 const related = relatedCompanies(site, c)
 const peers = industryHub ? benchmark(industryHub, toRow(c)) : null
+const scb = scbComparison(c)
 const marginPilotCopy = MARGIN_PILOT_ORGNRS.has(r.orgnr) ? companyMarginPilotCopy(toRow(c), site.rows, SITE.asOf) : undefined
 const summary = summarize(c)
 const pilotCopy = INDEXING_PILOT_ORGNRS.has(r.orgnr) ? companyPilotCopy(c, site.rows) : null
@@ -74,7 +77,7 @@ const crumbs = [
 const sources = [...[r.status.source, ...r.periods.map((p) => p.source), ...(r.provenance.sources ?? [])]
     .reduce((m, s) => {
         const e = m.get(s.source) ?? { source: s.source, docs: [] as string[], retrievedAt: s.retrievedAt }
-        if (s.documentId && !(s.source === 'valuatum-rest' && /^fid:\d+$/.test(s.documentId)) && !e.docs.includes(s.documentId)) e.docs.push(s.documentId)
+        if (s.documentId && !s.documentId.startsWith('bolagsverket_bulkfil:') && !(s.source === 'valuatum-rest' && /^fid:\d+$/.test(s.documentId)) && !e.docs.includes(s.documentId)) e.docs.push(s.documentId)
         if (s.retrievedAt > e.retrievedAt) e.retrievedAt = s.retrievedAt
         return m.set(s.source, e)
     }, new Map<string, { source: string; docs: string[]; retrievedAt: string }>())
@@ -200,10 +203,11 @@ const desc = summary.slice(0, 2).join(' ')
                         </section>
                     )}
 
+                    {scb && <section class="co__sec" aria-labelledby="scb-jamforelse"><h2 id="scb-jamforelse">Rörelsemarginal jämfört med lika stora företag</h2><ScbComparison data={scb} /></section>}
                     {peers && industryHub && (
                         <section class="co__sec" aria-labelledby="jamforelse">
                             <h2 id="jamforelse">Jämfört med företag i samma bransch</h2>
-                            <Benchmark data={peers} hub={industryHub} name={r.name} no={nextFig('Tabell')} />
+                            <Benchmark data={scb ? { ...peers, rows: peers.rows.filter(row => row.field !== 'om') } : peers} hub={industryHub} name={r.name} no={nextFig('Tabell')} />
                         </section>
                     )}
 
@@ -217,7 +221,7 @@ const desc = summary.slice(0, 2).join(' ')
                         <dl class="co__facts">
                             <div><dt>Organisationsnummer</dt><dd class="num">{formatOrgnr(r.orgnr)}</dd></div>
                             <div><dt>Företagsform</dt><dd>{LEGAL_FORM_TEXT[r.legalForm]}</dd></div>
-                            <div><dt>Status</dt><dd>{STATUS_TEXT[r.status.code]}{r.status.since && `, sedan ${date(r.status.since)}`}</dd></div>
+                            <div><dt>Status</dt><dd>{STATUS_TEXT[r.status.code]}{r.status.since && `, sedan ${date(r.status.since)}`}{r.status.source.source === 'bolagsverket-foretagsinformation' && <p class="small"><a href="https://bolagsverket.se/apierochoppnadata/nedladdningsbarafiler.2517.html">Bolagsverkets register</a>, uppdaterat {date(r.status.source.registeredAt ?? r.status.source.retrievedAt)}.</p>}</dd></div>
                             {r.registeredAt && <div><dt>Registrerat</dt><dd>{date(r.registeredAt)}</dd></div>}
                             {r.municipality && (
                                 <div>

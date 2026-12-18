@@ -47,6 +47,10 @@ export interface IndexRow {
     sm?: true
     /** Source save revision actually rendered and verified; null = rendered with unknown source revision. */
     rv?: string | null
+    /** Verified profile template revision, independent of source save time. */
+    tpl?: number
+    /** Preserve the model reference when the status comes from a different source. */
+    fid?: string
     /** Fingerprint of the significant source content rendered at the canonical URL. */
     ch?: string
     /** Date visible content at this canonical URL last changed, set after HTML verification. */

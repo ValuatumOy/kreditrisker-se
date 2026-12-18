@@ -1,0 +1,17 @@
+---
+import { SCB_SOURCE, type ScbSector } from '../lib/scb.ts'
+interface Props { sector: ScbSector }
+const { sector } = Astro.props
+const pct = (n: number) => n.toLocaleString('sv-SE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+---
+<figure class="fig scb-sector">
+    <div class="table-wrap" tabindex="0" role="region" aria-label={`Rörelsemarginal efter storlek, ${sector.name}, 2025`}>
+        <table class="data">
+            <thead><tr><th scope="col">Anställda</th><th scope="col">Företag</th><th scope="col">Nedre kvartil</th><th scope="col">Median</th><th scope="col">Övre kvartil</th></tr></thead>
+            <tbody>{sector.bands.map(b => <tr><th scope="row">{b.label}</th><td>{b.n.toLocaleString('sv-SE')}</td><td>{pct(b.q1)}</td><td>{pct(b.median)}</td><td>{pct(b.q3)}</td></tr>)}</tbody>
+        </table>
+    </div>
+    <figcaption class="fig__src">SCB publicerade <a href={SCB_SOURCE}>branschnyckeltalen för 2025</a> den 11 november 2026. Tabellen gäller SNI {sector.code}. Hälften av företagen i varje grupp hade en marginal mellan den nedre och den övre kvartilen. Varje företag väger lika mycket.</figcaption>
+    <p class="scb-link"><a href={`/branschjamforelse/?sni=${sector.code}`}>Jämför med egna siffror</a></p>
+</figure>
+<style>.scb-sector{margin:0}.scb-link{margin-top:16px}.data th:first-child{min-width:9rem}.data td,.data th{padding-inline:10px}</style>

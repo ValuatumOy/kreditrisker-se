@@ -43,9 +43,9 @@ function handler(event) {
     var response = event.response
     var target = response.headers['x-amz-website-redirect-location']
     if (response.statusCode !== 200 || !target) return response
-    var company = ${shortCompanyPath}.exec(event.request.uri)
+    var company = /^\\/foretag\\/([0-9]{10})(?:\\/([a-z0-9]+(?:-[a-z0-9]+)*))?(?:\\/(?:index\\.html)?)?$/.exec(event.request.uri)
     var profile = /^\\/foretag\\/([0-9]{10})\\/([a-z0-9]+(?:-[a-z0-9]+)*)\\/$/.exec(target.value)
-    if (!company || !profile || profile[1] !== company[1]) return response
+    if (!company || !profile || profile[1] !== company[1] || profile[2] === company[2]) return response
     response.statusCode = 301
     response.statusDescription = 'Moved Permanently'
     response.headers.location = { value: target.value + qs(event.request.querystring) }

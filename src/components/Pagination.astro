@@ -1,16 +1,29 @@
 ---
-import { pagePath } from '../lib/pagination.ts'
+import { pagePath, paginationLinks } from '../lib/pagination.ts'
 interface Props { base: string; page: number; count: number; size: number }
 const { base, page, count, size } = Astro.props
 const pages = Math.max(1, Math.ceil(count / size))
+const { numbers, groups } = paginationLinks(page, pages)
 ---
 {pages > 1 && <nav class="pagination" aria-label="Sidindelning">
     {page > 2 && <a href={base}>Första sidan</a>}
     {page > 1 && <a href={pagePath(base, page - 1)} rel="prev">← Föregående</a>}
-    <span>Sida {page} av {pages}</span>
+    <span class="pagination__position">Sida {page} av {pages}</span>
+    <div class="pagination__numbers">
+        {numbers.map((n) => <a href={pagePath(base, n)} aria-label={`Sida ${n}`} aria-current={n === page ? 'page' : undefined}>{n}</a>)}
+    </div>
     {page < pages && <a href={pagePath(base, page + 1)} rel="next">Nästa →</a>}
+    {groups.length > 1 && <div class="pagination__groups" aria-label="Sidgrupper">
+        {groups.map((group) => <a href={pagePath(base, group.start)} aria-label={`Sidor ${group.start}–${group.end}`} class:list={{ 'pagination__group-current': group.current }}>{group.start}–{group.end}</a>)}
+    </div>}
 </nav>}
 <style>
     .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; margin-block: 24px; }
     .pagination a { padding: 10px 0; }
+    .pagination__position { color: var(--ink-2); }
+    .pagination__numbers, .pagination__groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+    .pagination .pagination__numbers a, .pagination .pagination__groups a { padding: 8px 11px; min-height: 40px; }
+    .pagination__numbers a[aria-current='page'] { background: var(--forest); color: var(--sheet); border-radius: var(--radius); text-decoration: none; }
+    .pagination__groups { flex-basis: 100%; gap: 0 8px; border-top: 1px solid var(--rule); padding-top: 8px; font-size: .875rem; }
+    .pagination__group-current { font-weight: 650; }
 </style>
