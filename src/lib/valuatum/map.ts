@@ -271,6 +271,8 @@ export function mapBundle(b: Bundle, opts: { batchId: string; importedAt: string
         // The Swedish feed also returns length 12 for short and extended accounts.
         const from = fiscalDate(row.cr_fiscal_year_start)
         const to = fiscalDate(row[PERIOD_END])
+        // A prior balance-sheet date sometimes appears as both endpoints. It cannot support an income comparison.
+        if (periods.length && from && from === to) continue
         if ((row.cr_fiscal_year_start != null && !from) || (row[PERIOD_END] != null && !to)
             || (from && (!to || from >= to))) return { ok: false, reason: `invalid fiscal dates for ${y}` }
         const end = to ?? `${y}-12-31`

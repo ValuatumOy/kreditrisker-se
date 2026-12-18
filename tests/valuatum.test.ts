@@ -108,6 +108,17 @@ test('a complete leap year remains eligible, but growth from a shortened prior y
     assert.equal(numeric(current.ratios.revenueGrowth), undefined)
 })
 
+test('a same-day prior balance is not a fiscal year and does not invalidate later accounts', () => {
+    const b = bundle()
+    Object.assign(b.modeldata.dataMap['2024'], { cr_fiscal_year_start: 20241231, cr_fiscal_year_end: 20241231 })
+    const result = mapBundle(b, opts)
+    assert.ok(result.ok)
+    assert.equal(result.record.periods[0].end, '2025-12-31')
+    assert.equal(result.record.periods[1].end, '2023-12-31')
+    assert.equal(numeric(result.record.periods[0].ratios.revenueGrowth), undefined)
+    assert.deepEqual(validateRecord(result.record).errors, [])
+})
+
 test('rejects invalid explicit dates instead of manufacturing an annual period', () => {
     for (const start of [20250229, 20261301, 20251231, 20260101, 20240101, 20240627]) {
         const b = bundle()
