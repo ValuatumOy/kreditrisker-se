@@ -321,6 +321,8 @@ export interface CompanyRecord {
     /** Primary code first. */
     sni: SniCode[]
     businessDescription?: ReportedValue<string>
+    annualDocument?: { end: string; id: string }
+    officeAsOf?: string
     /** Newest first. */
     periods: FiscalPeriod[]
     model?: CreditModelOutput

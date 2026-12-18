@@ -16,6 +16,7 @@ import { STATE_LABEL, UNAVAILABLE_TEXT } from '../../lib/reports/labels.ts'
         <p class="od__back small"><a href="/sok/" data-back>← Tillbaka</a></p>
         <h1>Beställ <span data-product-name>rapport</span></h1>
         <p class="od__co" data-company>Inget företag valt.</p>
+        <p data-register-status hidden></p>
 
         <div class="od__panel" data-view="unavailable" hidden>
             <p class="od__state"><Icon name="clock" /> <span class="tag tag--warn">{STATE_LABEL.unavailable}</span></p>
@@ -103,6 +104,7 @@ import { STATE_LABEL, UNAVAILABLE_TEXT } from '../../lib/reports/labels.ts'
     import { UNAVAILABLE_TEXT, PRODUCT_NAME } from '../../lib/reports/labels.ts'
     import { formatOrgnr, parseOrgnr } from '../../lib/orgnr.ts'
     import { findCompanies, type SearchHit } from '../../lib/search.ts'
+    import { STATUS_TEXT } from '../../lib/format.ts'
     import { offerLabel, offerRemainingMs, type ReportOffer } from '../../lib/reports/offers.ts'
     import { observePriceExposure } from '../../lib/price-analytics.ts'
 
@@ -190,6 +192,15 @@ import { STATE_LABEL, UNAVAILABLE_TEXT } from '../../lib/reports/labels.ts'
         const co = root.querySelector('[data-company]')!
         co.textContent = hit ? `${hit.n}, org.nr ${formatOrgnr(orgnr)}` : `Org.nr ${formatOrgnr(orgnr)}`
         companyName = hit?.n
+        if (hit?.st && hit.st !== 'active' && STATUS_TEXT[hit.st]) {
+            const notice = root.querySelector<HTMLElement>('[data-register-status]')!
+            notice.textContent = `Registrerad status för företaget: ${STATUS_TEXT[hit.st]}. `
+            const details = document.createElement('a')
+            details.href = hit.p + '#om'
+            details.textContent = 'Se källa och datum'
+            notice.append(details)
+            notice.hidden = false
+        }
         if (params.get('checkout') === 'success') {
             root.querySelector<HTMLElement>('[data-confirmation-note]')!.hidden = false
             root.querySelector<HTMLElement>('[data-withdrawal-link]')!.hidden = false

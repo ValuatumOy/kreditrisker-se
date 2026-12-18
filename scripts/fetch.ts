@@ -24,6 +24,7 @@ import { mapBundle } from '../src/lib/valuatum/map.ts'
 import { readParams } from '../src/lib/valuatum/params.ts'
 import { distinctCompanyRows } from '../src/lib/company-sitemap.ts'
 import { readCompanyRegistry, verifiedRegistryStatus } from '../src/lib/company-registry.ts'
+import { attachPublicSources } from '../src/lib/annual-sources.ts'
 
 const BUILD_DIR = path.join(process.cwd(), 'data', 'build')
 
@@ -42,6 +43,8 @@ async function main() {
     const previous = readJsonl<IndexRow>(indexIn)
     distinctCompanyRows(previous)
     const registry = process.env.SE_COMPANY_REGISTRY ? readCompanyRegistry(process.env.SE_COMPANY_REGISTRY, SITE.asOf) : undefined
+    const activities = process.env.SE_REGISTRY_ACTIVITIES ? JSON.parse(fs.readFileSync(process.env.SE_REGISTRY_ACTIVITIES, 'utf8')) : undefined
+    if (activities && (!registry || activities.sha256 !== registry.sha256)) throw new Error('Activity and status sources differ')
     const rows = new Map(previous.map((r) => [r.o, r]))
     // A rejected refresh must not keep its previous sitemap eligibility.
     for (const param of batch) if (param.orgnr && rows.has(param.orgnr)) {
@@ -80,6 +83,11 @@ async function main() {
                         || (current.code === 'active' && previousStatus.code !== 'active'))
                     mapped.record.status = verifiedRegistryStatus(registry, mapped.record.orgnr, protectPrior ? previousStatus : current)
                     mapped.record.provenance.sources.push(mapped.record.status.source)
+                    const activity = activities?.values[mapped.record.orgnr]
+                    const source = mapped.record.status.source
+                    if (activity && source.source === 'bolagsverket-foretagsinformation' && source.registeredAt === registry.registryDate)
+                        mapped.record.businessDescription = { status: 'reported', value: activity, source }
+                    attachPublicSources(mapped.record)
                 }
                 const valid = validateRecord(mapped.record)
                 if (!valid.ok) return void rejected.push({ ...param, reason: valid.errors.join('; ') })

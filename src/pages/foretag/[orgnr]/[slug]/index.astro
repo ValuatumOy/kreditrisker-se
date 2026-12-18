@@ -200,6 +200,7 @@ const desc = summary.slice(0, 2).join(' ')
                         <section class="co__sec" aria-labelledby="bokslut">
                             <h2 id="bokslut">Bokslut</h2>
                             <FinancialTable periods={r.periods} orgnr={r.orgnr} no={nextFig('Tabell')} />
+                            {r.annualDocument && <p class="small"><a href={`https://oppnabolag.se/v1/documents/${r.annualDocument.id}.xhtml`} target="_blank" rel="noopener noreferrer">Öppna årsredovisningen för räkenskapsåret som slutade {date(r.annualDocument.end)}</a> hos Öppna bolag.</p>}
                         </section>
                     )}
 
@@ -229,6 +230,7 @@ const desc = summary.slice(0, 2).join(' ')
                                     <dd>
                                         {kommunHub ? <a href={`/kommuner/${kommunHub.slug}/`}>{kommunName(r.municipality.name)}</a> : kommunName(r.municipality.name)}
                                         {r.municipality.county && `, ${r.municipality.county}`}
+                                        {r.officeAsOf && <p class="small">SCB via <a href={`https://oppnabolag.se/bolag/${r.orgnr.slice(0,6)}-${r.orgnr.slice(6)}`}>Öppna bolag</a>, {date(r.officeAsOf)}.</p>}
                                     </dd>
                                 </div>
                             )}
@@ -247,7 +249,9 @@ const desc = summary.slice(0, 2).join(' ')
                                     </dd>
                                 </div>
                             )}
-                            {r.businessDescription && <div class="co__wide"><dt>Verksamhet enligt registrering</dt><dd>{r.businessDescription.value}</dd></div>}
+                            {r.businessDescription && <div class="co__wide"><dt>Registrerad verksamhet</dt><dd>{r.businessDescription.value}
+                                {r.businessDescription.source.registeredAt && <p class="small">Företagets beskrivning hos Bolagsverket den {date(r.businessDescription.source.registeredAt)}.</p>}
+                            </dd></div>}
                             {r.formerNames.length > 0 && (
                                 <div class="co__wide">
                                     <dt>Tidigare namn</dt>

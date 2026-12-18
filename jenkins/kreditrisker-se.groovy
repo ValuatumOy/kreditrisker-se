@@ -60,6 +60,7 @@ The fields below are already set for a production run; leave them as they are.''
         SE_INDEX_IN = 'prev-index.jsonl'
         SE_COMPANY_REGISTRY = 'registry.json'
         SE_REGISTRY_QUEUE = 'registry-queue.txt'
+        SE_REGISTRY_ACTIVITIES = 'registry-activities.json'
         PUBLIC_VALUATUM_API_BASE_URL = 'https://sweden.valuatum.com'
         SECRET_VALUATUM_API_TOKEN = credentials('kreditrisker-se-api-token')
         SE_INDEXING = '1'
@@ -132,6 +133,7 @@ The fields below are already set for a production run; leave them as they are.''
                         "${since_args[@]}"
                     python3 scripts/company-registry.py --index "$SE_INDEX_IN" --registry registry-bv.zip --download --output "$SE_COMPANY_REGISTRY" --companies "$SE_REGISTRY_QUEUE"
                     NODE_OPTIONS=--max-old-space-size=6144 node scripts/select-batch.ts
+                    python3 scripts/registry-activities.py registry-bv.zip "$SE_COMPANY_REGISTRY" "$BUILD_STATIC_PARAMS_FILE" "$SE_REGISTRY_ACTIVITIES"
                     echo "batch: $(wc -l < "$BUILD_STATIC_PARAMS_FILE") rows, directory: $(wc -l < "$BUILD_STATIC_PARAMS_FILE_ALL")"
                 '''
                 script {
