@@ -11,6 +11,16 @@ test('public documents match both endpoints and never overwrite a supplied offic
         assert.equal(row.annualDocument?.id, ref.document)
         assert.match(ref.document, /^[0-9a-f-]{36}$/)
         if ('municipality' in ref) assert.equal(row.municipality?.code, ref.municipality)
+        if ('formerOffice' in ref) {
+            row.municipality = { code: ref.formerOffice, name: 'Äldre säte' }
+            attachPublicSources(row)
+            assert.equal(row.municipality?.code, ref.municipality)
+            row.municipality = { code: ref.formerOffice, name: 'Äldre säte' }
+            row.periods.unshift({ ...row.periods[0], end: '2027-01-31' })
+            attachPublicSources(row)
+            assert.equal(row.municipality.code, ref.formerOffice)
+            row.periods.shift()
+        }
         delete row.annualDocument
         row.periods[0].inferredDates = true
         row.municipality = { code: '0180', name: 'Stockholm' }
